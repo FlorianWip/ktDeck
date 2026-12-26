@@ -64,7 +64,10 @@ class SftpTransferTest {
             val nested = Files.createDirectory(root.resolve("nested"))
             Files.createDirectory(nested.resolve("empty"))
             Files.writeString(nested.resolve("document.txt"), "test")
-            Files.writeString(nested.resolve(".hidden"), "private")
+            val hidden = Files.writeString(nested.resolve(".hidden"), "private")
+            if (!Files.isHidden(hidden)) {
+                Files.setAttribute(hidden, "dos:hidden", true)
+            }
             val visible = planUploads(listOf(root), includeHidden = false) {}
             assertEquals(setOf("upload", "upload/nested", "upload/nested/empty", "upload/nested/document.txt"),
                 visible.map { it.parts.joinToString("/") }.toSet())

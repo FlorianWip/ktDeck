@@ -1,5 +1,6 @@
 import org.gradle.jvm.toolchain.JavaToolchainService
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
     kotlin("multiplatform") version "2.3.21"
@@ -15,6 +16,10 @@ require(appVersion.matches(Regex("""(?:0[1-9]|[1-9][0-9])\.(?:0|[1-9][0-9]?)\.(?
 }
 version = appVersion
 val desktopJavaVersion = 25
+
+composeCompiler {
+    targetKotlinPlatforms.set(setOf(KotlinPlatformType.jvm))
+}
 
 kotlin {
     jvmToolchain(desktopJavaVersion)
