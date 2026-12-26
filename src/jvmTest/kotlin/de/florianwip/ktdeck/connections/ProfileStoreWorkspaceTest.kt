@@ -1,12 +1,32 @@
 package de.florianwip.ktdeck.connections
 
 import de.florianwip.ktdeck.workspaces.WorkspaceState
+import java.util.UUID
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class ProfileStoreWorkspaceTest {
+    @Test
+    fun restoresDockerPaneWithItsConnectionProfile() {
+        val folder = createTempDirectory("ktdeck-docker-workspace-").toFile()
+        try {
+            val store = ProfileStore(folder.toPath())
+            val profile = UUID.randomUUID()
+            val tab = WorkspaceState.Tab.empty("Docker")
+            val pane = tab.panes.single().contents(WorkspaceState.Mode.DOCKER, profile, null, null, null)
+            store.saveWorkspace(WorkspaceState(0, listOf(tab.withPanes(listOf(pane)))))
+
+            val restored = requireNotNull(ProfileStore(folder.toPath()).lastWorkspace()).tabs.single().panes.single()
+            assertEquals(WorkspaceState.Mode.DOCKER, restored.mode)
+            assertEquals(profile, restored.profile)
+            assertEquals(pane.id, restored.id)
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
     @Test
     fun savedTabsAndLastSessionAreIndependent() {
         val folder = createTempDirectory("ktdeck-workspaces-").toFile()

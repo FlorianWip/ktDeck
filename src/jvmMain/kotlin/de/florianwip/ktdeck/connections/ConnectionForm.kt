@@ -196,6 +196,7 @@ internal fun ConnectionForm(
     val title = heading?.let { strings(it) } ?: when (mode) {
         WorkspaceState.Mode.SSH -> strings(TextId.SSH_CONNECTION)
         WorkspaceState.Mode.SFTP -> strings(TextId.SFTP_CONNECTION)
+        WorkspaceState.Mode.DOCKER -> strings(TextId.DOCKER_CONNECTION)
         else -> if (profile == null) strings(TextId.NEW_CONNECTION_TARGET) else strings(TextId.EDIT_CONNECTION_TARGET)
     }
     BasicAlertDialog(
@@ -208,7 +209,12 @@ internal fun ConnectionForm(
             Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(34.dp).background(colors.tint, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                        DeckIcon(if (mode == WorkspaceState.Mode.SSH) Glyph.TERMINAL else Glyph.SERVER, color = colors.blue)
+                        val icon = when (mode) {
+                            WorkspaceState.Mode.SSH -> Glyph.TERMINAL
+                            WorkspaceState.Mode.DOCKER -> Glyph.ARCHIVE
+                            else -> Glyph.SERVER
+                        }
+                        DeckIcon(icon, color = colors.blue)
                     }
                     Text(title, color = colors.ink, fontSize = 18.sp)
                 }
@@ -276,7 +282,7 @@ internal fun ConnectionForm(
                                         visualTransformation = PasswordVisualTransformation()
                                     )
                                 }
-                                if (mode != WorkspaceState.Mode.SSH) {
+                                if (mode == null || mode == WorkspaceState.Mode.SFTP) {
                                     DeckField(strings(TextId.SFTP_COMMAND_OPTIONAL), command, { command = it }, Modifier.fillMaxWidth())
                                 }
                                 LaunchedEffect(profile, mode) {

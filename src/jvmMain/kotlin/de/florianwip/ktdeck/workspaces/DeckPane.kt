@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import de.florianwip.ktdeck.DeckState
 import de.florianwip.ktdeck.connections.Profile
 import de.florianwip.ktdeck.displayMessage
+import de.florianwip.ktdeck.docker.DockerPaneState
 import de.florianwip.ktdeck.editors.EditorPaneState
 import de.florianwip.ktdeck.files.SftpPaneState
 import de.florianwip.ktdeck.i18n.TextId
@@ -25,6 +26,9 @@ internal class DeckPane(private val pane: WorkspaceState.Pane, private val app: 
     val sftp = if (pane.mode == WorkspaceState.Mode.SFTP) {
         SftpPaneState(pane, app.store, app.scope, app.preferences.showHidden, app.sftpTransferLimits)
     } else null
+    val docker = if (pane.mode == WorkspaceState.Mode.DOCKER) {
+        DockerPaneState(pane.profile, app.store, app.scope)
+    } else null
     var terminal by mutableStateOf<TerminalSession?>(null)
         private set
     var terminalRunning by mutableStateOf(false)
@@ -38,10 +42,12 @@ internal class DeckPane(private val pane: WorkspaceState.Pane, private val app: 
     private var target by mutableStateOf(pane.profile)
     private var closed = false
 
-    val profileId get() = sftp?.profileId ?: target
-    val busy get() = opening || sftp?.opening == true || sftp?.busy == true || editor?.isBusy == true
-    val hasLiveContent get() = terminalRunning || sftp?.connection != null || editor?.hasUnsavedChanges == true
-    val canConnect get() = !busy && !terminalRunning && sftp?.connection == null
+    val profileId get() = sftp?.profileId ?: docker?.profileId ?: target
+    val busy get() = opening || sftp?.opening == true || sftp?.busy == true ||
+        docker?.opening == true || docker?.busy == true || editor?.isBusy == true
+    val hasLiveContent get() = terminalRunning || sftp?.connection != null ||
+        docker?.connectedProfile != null || editor?.hasUnsavedChanges == true
+    val canConnect get() = !busy && !terminalRunning && sftp?.connection == null && docker?.connectedProfile == null
 
     init {
         editor?.restore(pane.editorFiles.map(Path::toString), pane.file?.toString())
@@ -56,6 +62,11 @@ internal class DeckPane(private val pane: WorkspaceState.Pane, private val app: 
         val sftp = sftp
         if (sftp != null) {
             sftp.connect(profile, secret, save, app::verifyHost, app::reloadProfiles)
+            return
+        }
+        val docker = docker
+        if (docker != null) {
+            docker.connect(profile, secret, save, app::verifyHost, app::reloadProfiles)
             return
         }
         if (!canConnect || closed) {
@@ -97,6 +108,7 @@ internal class DeckPane(private val pane: WorkspaceState.Pane, private val app: 
         disconnect()
         terminal = null
         sftp?.close()
+        docker?.close()
         editor?.close()
     }
 

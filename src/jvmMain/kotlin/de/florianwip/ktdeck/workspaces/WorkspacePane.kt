@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,6 +44,7 @@ import de.florianwip.ktdeck.components.DeckButtonStyle
 import de.florianwip.ktdeck.components.DeckIcon
 import de.florianwip.ktdeck.components.DeckTheme
 import de.florianwip.ktdeck.components.Glyph
+import de.florianwip.ktdeck.docker.DockerPane
 import de.florianwip.ktdeck.editors.EditorPane
 import de.florianwip.ktdeck.editors.editorTabDropTarget
 import de.florianwip.ktdeck.files.SftpPane
@@ -58,17 +60,19 @@ internal fun WorkspacePane(workspace: DeckWorkspace, pane: WorkspaceState.Pane) 
     val colors = DeckTheme.colors
     val current = workspace.runtimes[pane.id]
     val sftp = current?.sftp
+    val docker = current?.docker
     val ssh = pane.mode == WorkspaceState.Mode.SSH
-    val serverPane = sftp != null || ssh
-    val connected = sftp?.connection != null || ssh && current?.terminalRunning == true
-    val opening = sftp?.opening == true || ssh && current?.opening == true
+    val serverPane = sftp != null || docker != null || ssh
+    val connected = sftp?.connection != null || docker?.connectedProfile != null || ssh && current?.terminalRunning == true
+    val canDisconnect = connected && (docker != null || !current.busy)
+    val opening = sftp?.opening == true || docker?.opening == true || ssh && current?.opening == true
     val activePane = workspace.active == pane.id
     val active = activePane && workspace.tab.panes.size > 1
     val outline = if (active) colors.blue.copy(alpha = 0.6f) else colors.line
     val header = if (active) colors.tint else colors.field
     var menu by remember { mutableStateOf(false) }
     val connect = { workspace.connect(pane.id, pane.mode) }
-    val disconnect: () -> Unit = { if (sftp != null) sftp.disconnect() else current?.disconnect() }
+    val disconnect: () -> Unit = { sftp?.disconnect() ?: docker?.disconnect() ?: current?.disconnect() }
 
     Column(
         Modifier.fillMaxSize().clip(shape).background(if (serverPane) colors.canvas else colors.paper)
@@ -105,7 +109,7 @@ internal fun WorkspacePane(workspace: DeckWorkspace, pane: WorkspaceState.Pane) 
                         if (showStatus) {
                             val status = when {
                                 opening -> strings(TextId.CONNECTING)
-                                connected -> if (ssh) current.title ?: strings(TextId.CONNECTED) else strings(TextId.CONNECTED)
+                                connected -> docker?.connectedProfile?.name ?: current.title ?: strings(TextId.CONNECTED)
                                 else -> strings(TextId.DISCONNECTED)
                             }
                             Text(status, color = if (connected) colors.green else colors.muted,
@@ -124,7 +128,7 @@ internal fun WorkspacePane(workspace: DeckWorkspace, pane: WorkspaceState.Pane) 
                 }
                 if (showConnectionAction) {
                     if (connected) {
-                        DeckAction(Glyph.UNLINK, strings(TextId.DISCONNECT), enabled = !current.busy, onClick = disconnect)
+                        DeckAction(Glyph.UNLINK, strings(TextId.DISCONNECT), enabled = canDisconnect, onClick = disconnect)
                     } else {
                         DeckAction(Glyph.LINK, strings(TextId.CONNECT), enabled = current?.canConnect == true, onClick = connect)
                     }
@@ -143,7 +147,7 @@ internal fun WorkspacePane(workspace: DeckWorkspace, pane: WorkspaceState.Pane) 
                         if (serverPane) {
                             DropdownMenuItem(
                                 text = { Text(if (connected) strings(TextId.DISCONNECT) else strings(TextId.CONNECT)) },
-                                enabled = current?.busy == false,
+                                enabled = canDisconnect || current?.canConnect == true,
                                 onClick = {
                                     menu = false
                                     if (connected) disconnect() else connect()
@@ -196,6 +200,7 @@ internal fun WorkspacePane(workspace: DeckWorkspace, pane: WorkspaceState.Pane) 
                 WorkspaceState.Mode.SFTP -> {
                     SftpPane(requireNotNull(sftp), workspace.fileDrag, connect) { workspace.openEditor(pane.id, it) }
                 }
+                WorkspaceState.Mode.DOCKER -> DockerPane(requireNotNull(docker), connect)
                 WorkspaceState.Mode.EDITOR -> EditorPane(requireNotNull(current?.editor), Modifier.fillMaxSize(), workspace.tabDrag)
                 WorkspaceState.Mode.SSH -> SshContent(requireNotNull(current), activePane, connect)
                 WorkspaceState.Mode.TERMINAL -> LocalTerminalContent(requireNotNull(current), activePane)
@@ -207,7 +212,8 @@ internal fun WorkspacePane(workspace: DeckWorkspace, pane: WorkspaceState.Pane) 
 @Composable
 private fun EmptyPane(workspace: DeckWorkspace, pane: WorkspaceState.Pane) {
     val strings = LocalStrings.current
-    val modes = listOf(WorkspaceState.Mode.SFTP, WorkspaceState.Mode.SSH, WorkspaceState.Mode.TERMINAL, WorkspaceState.Mode.EDITOR)
+    val modes = listOf(WorkspaceState.Mode.SFTP, WorkspaceState.Mode.SSH, WorkspaceState.Mode.DOCKER,
+        WorkspaceState.Mode.TERMINAL, WorkspaceState.Mode.EDITOR)
     BoxWithConstraints(
         Modifier.fillMaxSize().editorTabDropTarget(workspace.tabDrag) { workspace.dropEditor(pane.id, it) },
         contentAlignment = Alignment.Center
@@ -228,7 +234,8 @@ private fun EmptyPane(workspace: DeckWorkspace, pane: WorkspaceState.Pane) {
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(strings(TextId.CHOOSE_VIEW), fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (mode in modes) {
                         DeckButton(strings(mode.label), mode.glyph, style = DeckButtonStyle.OUTLINE) { workspace.changeMode(pane.id, mode) }
                     }
@@ -304,6 +311,7 @@ private val WorkspaceState.Mode.glyph: Glyph
     get() = when (this) {
         WorkspaceState.Mode.EMPTY -> Glyph.GRID
         WorkspaceState.Mode.SFTP -> Glyph.LINK
+        WorkspaceState.Mode.DOCKER -> Glyph.ARCHIVE
         WorkspaceState.Mode.SSH, WorkspaceState.Mode.TERMINAL -> Glyph.TERMINAL
         WorkspaceState.Mode.EDITOR -> Glyph.EDIT
     }

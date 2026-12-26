@@ -1,5 +1,14 @@
 # Changelog
 
+## 26.1.0
+
+### Added
+
+- Connect to Docker hosts over SSH from a workspace pane or a saved connection profile. See running and stopped containers, including the image and status of each Compose project member.
+- Start, stop and restart individual containers, a selection of containers or the eligible containers in a Compose project. Re-pull their configured images on demand.
+- Browse and re-pull Docker images by their installed version tags. See how many containers use each image, including stopped containers.
+- Filter for unused images and remove selected entries with one confirmation. ktDeck rechecks usage before removing each entry.
+
 ## 26.0.1
 
 ### Added

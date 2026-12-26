@@ -118,6 +118,7 @@ private fun ProfileCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 DeckButton(strings(TextId.SSH), Glyph.TERMINAL, style = DeckButtonStyle.OUTLINE) { onConnect(WorkspaceState.Mode.SSH) }
+                DeckButton(strings(TextId.DOCKER), Glyph.ARCHIVE, style = DeckButtonStyle.OUTLINE) { onConnect(WorkspaceState.Mode.DOCKER) }
                 DeckButton(strings(TextId.SFTP), Glyph.LINK, style = DeckButtonStyle.PRIMARY) { onConnect(WorkspaceState.Mode.SFTP) }
                 DeckAction(Glyph.EDIT, strings(TextId.EDIT_TARGET), onClick = onEdit)
                 DeckAction(Glyph.COPY, strings(TextId.DUPLICATE_TARGET), onClick = onDuplicate)

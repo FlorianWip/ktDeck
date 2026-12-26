@@ -23,7 +23,8 @@ internal class WorkspaceState(val selected: Int, tabs: List<Tab>) {
     }
 
     enum class Mode(val label: TextId) {
-        EDITOR(TextId.TEXT_EDITOR), SSH(TextId.SSH), TERMINAL(TextId.TERMINAL), SFTP(TextId.SFTP), EMPTY(TextId.EMPTY)
+        EDITOR(TextId.TEXT_EDITOR), SSH(TextId.SSH), TERMINAL(TextId.TERMINAL), SFTP(TextId.SFTP),
+        DOCKER(TextId.DOCKER), EMPTY(TextId.EMPTY)
     }
 
     enum class Direction(val side: GridSide) {

@@ -16,11 +16,11 @@ Das Ordnersymbol neben der Diskette und **Einstellungen → Gespeicherten Arbeit
 
 ## Arbeitsbereiche und Fenster
 
-Wähle in einem leeren Arbeitsfenster **SFTP**, **SSH**, **Terminal** oder **Texteditor**. Das Plus in der Navigation legt einen weiteren Arbeitsbereich an. Mit dem Stift benennst du den aktuellen Tab um. Die Tab-Leiste erscheint ab zwei Arbeitsbereichen.
+Wähle in einem leeren Arbeitsfenster **SFTP**, **SSH**, **Docker**, **Terminal** oder **Texteditor**. Das Plus in der Navigation legt einen weiteren Arbeitsbereich an. Mit dem Stift benennst du den aktuellen Tab um. Die Tab-Leiste erscheint ab zwei Arbeitsbereichen.
 
 Teile ein Fenster mit **Nach rechts teilen** oder **Nach unten teilen**. Ziehe zwischen zwei Fenstern, um ihre Größe zu ändern. Unter **⋯ → Zusammenführen** kannst du angrenzende Fenster zu einer rechteckigen Fläche verbinden. Das Fenster, aus dessen Menü du die Aktion startest, behält seinen Inhalt. Das **×** schließt ein Rasterfenster.
 
-ktDeck speichert die Tab-Namen, Rasteranordnung, Fenstermodi, zugehörigen Ziele, zuletzt verwendeten Ordner und lokalen Editor-Dateien. Beim Wiederherstellen öffnen sich lokale Terminals und Editor-Dateien. SSH und SFTP warten auf deine Anmeldung. Unter **Einstellungen** kannst du das Farbschema wechseln.
+ktDeck speichert die Tab-Namen, Rasteranordnung, Fenstermodi, zugehörigen Ziele, zuletzt verwendeten Ordner und lokalen Editor-Dateien. Beim Wiederherstellen öffnen sich lokale Terminals und Editor-Dateien. SSH, SFTP und Docker warten auf deine Anmeldung. Unter **Einstellungen** kannst du das Farbschema wechseln.
 
 ## Einstellungen
 
@@ -40,6 +40,17 @@ Klicke in der Profilübersicht auf **Verbindungsziel duplizieren**, um ein beste
 Vergleiche bei der ersten Verbindung den angezeigten SHA-256-Fingerabdruck mit dem Fingerabdruck deines Servers. ktDeck prüft den hinterlegten Fingerabdruck bei jeder späteren Verbindung. Passwörter und Passphrasen gibst du für die jeweilige Anmeldung ein. Das Profil speichert die Verbindungsdaten und gegebenenfalls den Dateipfad des Schlüssels.
 
 Ein leeres Feld **SFTP-Befehl (optional)** verwendet das Standard-SFTP-Subsystem. Du kannst einen für deinen SSH-Login freigegebenen Serverbefehl angeben. Der Prozess muss SFTP über Standardein- und Standardausgabe sprechen und darf keine interaktive Eingabe verlangen.
+
+## Docker über SSH
+
+Öffne **Docker** in einem Arbeitsfenster oder über **Verbindungsziele**. Im Verbindungsdialog verwendest du dieselben gespeicherten SSH-Ziele und Anmeldeverfahren wie bei einer SSH-Shell. Der gewählte SSH-Benutzer braucht Zugriff auf die Docker-CLI und die Docker Engine des Servers.
+
+- **Container** zeigt laufende und gestoppte Container mit ihrem Image und einem farbigen Status. **Compose-Projekte** zeigt diese Angaben für jeden Container eines Projekts.
+- **Starten**, **Stoppen** und **Neu starten** wirken auf den ausgewählten Container oder die vorhandenen Container des ausgewählten Compose-Projekts. **Neu laden** aktualisiert die Liste.
+- Markiere in **Container** oder **Compose-Projekte** mehrere Einträge über ihre Kontrollkästchen. In der Auswahlleiste kannst du sie gemeinsam starten, stoppen, neu starten oder ihre Images erneut herunterladen. Die Aktionen berücksichtigen den Status jedes Containers.
+- **Erneut herunterladen** fragt die Registry bei jedem Pull nach den konfigurierten Referenzen. Docker verwendet bereits vorhandene, unveränderte Layer weiter. Damit ein Container ein aktualisiertes Image verwendet, muss Docker ihn neu erstellen. [Docker Pull](https://docs.docker.com/reference/cli/docker/image/pull/), [Docker Compose Up](https://docs.docker.com/reference/cli/docker/compose/up/)
+- **Images** zeigt die auf dem Host vorhandenen Images, Versionstags und die Anzahl der Container, die das Image verwenden. Gestoppte Container zählen mit. Mit **Nur ungenutzte** filterst du die Liste für das Aufräumen.
+- Markiere ungenutzte Einträge und wähle **Ausgewählte entfernen**. Die Bestätigung zeigt die betroffenen Referenzen. ktDeck prüft vor dem Entfernen erneut, ob ein Container das jeweilige Image verwendet. Bei mehreren Tags entfernt die Aktion den ausgewählten Tag. [Docker Image Remove](https://docs.docker.com/reference/cli/docker/image/rm/)
 
 ## Dateien übertragen
 

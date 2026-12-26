@@ -6,6 +6,8 @@ ktDeck läuft auf deinem Desktop und verbindet sich direkt mit den von dir ausge
 
 SSH und SFTP senden die für das Protokoll erforderlichen Verbindungs- und Anmeldedaten an den ausgewählten Host. Shell-Befehle und Dateiübertragungen gehen an diesen Host. Dessen Betreiber kann Verbindungen protokollieren und hochgeladene Dateien speichern. Die App hält Passwörter und Schlüssel-Passphrasen zur Anmeldung im Arbeitsspeicher. Private Schlüssel bleiben in ihren Dateien.
 
+Die Docker-Ansicht liest den Bestand an Containern und Images per SSH vom ausgewählten Host. Befehle zum Starten, Stoppen und Neustarten sowie zum Abrufen und Entfernen von Images gehen an diesen Host. Der Host ruft die Images von der konfigurierten Registry ab.
+
 ## Updates
 
 Die Update-Prüfung ruft die öffentliche Release-Seite von ktDeck auf GitHub per HTTPS ab. Die Prüfung beim Start kannst du in den Einstellungen ausschalten. Wenn du ein Update installierst, lädt ktDeck den Installer und dessen Prüfsumme von GitHub und legt den Installer vorübergehend auf deinem Gerät ab.
