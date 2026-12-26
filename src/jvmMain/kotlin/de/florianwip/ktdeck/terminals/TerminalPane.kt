@@ -1,5 +1,6 @@
 package de.florianwip.ktdeck.terminals
 
+import androidx.compose.ui.awt.awtEventOrNull
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -65,7 +66,8 @@ import kotlinx.coroutines.delay
 internal fun TerminalPane(
     session: TerminalSession,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 5.dp, vertical = 4.dp)
+    contentPadding: PaddingValues = PaddingValues(horizontal = 5.dp, vertical = 4.dp),
+    focusOnOpen: Boolean = false
 ) {
     val strings = LocalStrings.current
     val colors = DeckTheme.colors
@@ -84,6 +86,10 @@ internal fun TerminalPane(
     var focused by remember { mutableStateOf(false) }
     var cursorBlinkOn by remember { mutableStateOf(true) }
     val keyboard = remember(session) { TerminalKeyboard(session) }
+
+    LaunchedEffect(session) {
+        if (focusOnOpen) focus.requestFocus()
+    }
 
     LaunchedEffect(session, viewport, columnWidth, rowHeight) {
         if (viewport.width > 0 && viewport.height > 0) {
@@ -130,7 +136,7 @@ internal fun TerminalPane(
             .focusRequester(focus)
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { event ->
-                val native = event.nativeKeyEvent as? KeyEvent ?: return@onPreviewKeyEvent false
+                val native = event.awtEventOrNull ?: return@onPreviewKeyEvent false
                 keyboard.handle(
                     native,
                     copy = {

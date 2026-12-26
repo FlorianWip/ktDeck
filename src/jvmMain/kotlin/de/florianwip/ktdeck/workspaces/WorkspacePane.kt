@@ -62,7 +62,8 @@ internal fun WorkspacePane(workspace: DeckWorkspace, pane: WorkspaceState.Pane) 
     val serverPane = sftp != null || ssh
     val connected = sftp?.connection != null || ssh && current?.terminalRunning == true
     val opening = sftp?.opening == true || ssh && current?.opening == true
-    val active = workspace.active == pane.id && workspace.tab.panes.size > 1
+    val activePane = workspace.active == pane.id
+    val active = activePane && workspace.tab.panes.size > 1
     val outline = if (active) colors.blue.copy(alpha = 0.6f) else colors.line
     val header = if (active) colors.tint else colors.field
     var menu by remember { mutableStateOf(false) }
@@ -196,8 +197,8 @@ internal fun WorkspacePane(workspace: DeckWorkspace, pane: WorkspaceState.Pane) 
                     SftpPane(requireNotNull(sftp), workspace.fileDrag, connect) { workspace.openEditor(pane.id, it) }
                 }
                 WorkspaceState.Mode.EDITOR -> EditorPane(requireNotNull(current?.editor), Modifier.fillMaxSize(), workspace.tabDrag)
-                WorkspaceState.Mode.SSH -> SshContent(requireNotNull(current), connect)
-                WorkspaceState.Mode.TERMINAL -> LocalTerminalContent(requireNotNull(current))
+                WorkspaceState.Mode.SSH -> SshContent(requireNotNull(current), activePane, connect)
+                WorkspaceState.Mode.TERMINAL -> LocalTerminalContent(requireNotNull(current), activePane)
             }
         }
     }
@@ -238,13 +239,13 @@ private fun EmptyPane(workspace: DeckWorkspace, pane: WorkspaceState.Pane) {
 }
 
 @Composable
-private fun SshContent(runtime: DeckPane, connect: () -> Unit) {
+private fun SshContent(runtime: DeckPane, active: Boolean, connect: () -> Unit) {
     val strings = LocalStrings.current
     val colors = DeckTheme.colors
     val session = runtime.terminal
     ConnectionCard(Modifier.fillMaxSize().padding(start = 3.dp, top = 3.dp, end = 3.dp, bottom = 2.dp)) {
         if (session != null) {
-            TerminalPane(session, contentPadding = PaddingValues(3.dp))
+            TerminalPane(session, contentPadding = PaddingValues(3.dp), focusOnOpen = active && runtime.terminalRunning)
         } else {
             Column(Modifier.fillMaxSize()) {
                 val error = runtime.error?.let(strings::invoke)
@@ -261,7 +262,7 @@ private fun SshContent(runtime: DeckPane, connect: () -> Unit) {
 }
 
 @Composable
-private fun LocalTerminalContent(runtime: DeckPane) {
+private fun LocalTerminalContent(runtime: DeckPane, active: Boolean) {
     val strings = LocalStrings.current
     val colors = DeckTheme.colors
     val session = runtime.terminal
@@ -283,7 +284,8 @@ private fun LocalTerminalContent(runtime: DeckPane) {
                     DeckAction(Glyph.REFRESH, strings(TextId.START_TERMINAL), enabled = !runtime.opening, onClick = runtime::startLocal)
                 }
             }
-            TerminalPane(session, Modifier.fillMaxSize().clip(RoundedCornerShape(7.dp)))
+            TerminalPane(session, Modifier.fillMaxSize().clip(RoundedCornerShape(7.dp)),
+                focusOnOpen = active && runtime.terminalRunning)
         } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {

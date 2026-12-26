@@ -54,7 +54,9 @@ internal class ProfileStore(private val folder: Path) {
                     ?.takeIf { it in 0..SftpTransferSettings.MAX_RATE_KIB } ?: defaults.sftpTransfers.downloadKiB,
                 includeHidden = values.getProperty("sftpUploadHidden")?.toBooleanStrictOrNull() ?: defaults.sftpTransfers.includeHidden,
                 showProgress = values.getProperty("sftpShowProgress")?.toBooleanStrictOrNull() ?: defaults.sftpTransfers.showProgress
-            )
+            ),
+            checkUpdatesOnStartup = values.getProperty("checkUpdatesOnStartup")?.toBooleanStrictOrNull()
+                ?: defaults.checkUpdatesOnStartup
         )
     }
 
@@ -66,6 +68,7 @@ internal class ProfileStore(private val folder: Path) {
         values.setProperty("language", preferences.language.name)
         values.setProperty("theme", preferences.theme.name)
         values.setProperty("startup", preferences.startup.name)
+        values.setProperty("checkUpdatesOnStartup", preferences.checkUpdatesOnStartup.toString())
         values.setProperty("autosave", preferences.autosave.toString())
         values.setProperty("showHidden", preferences.showHidden.toString())
         values.setProperty("editorFontSize", preferences.editorFontSize.toString())

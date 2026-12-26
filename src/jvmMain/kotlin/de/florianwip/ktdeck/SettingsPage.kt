@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +38,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +59,7 @@ import de.florianwip.ktdeck.i18n.DeckStrings
 import de.florianwip.ktdeck.i18n.LanguageOption
 import de.florianwip.ktdeck.i18n.LocalStrings
 import de.florianwip.ktdeck.i18n.TextId
+import de.florianwip.ktdeck.updates.UpdateState
 import java.awt.EventQueue
 import java.awt.FileDialog
 import java.awt.Frame
@@ -76,6 +80,15 @@ internal fun SettingsPage(app: DeckState, saveWorkspace: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(strings(TextId.SETTINGS), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            SettingsSection(strings(TextId.UPDATES)) {
+                PreferenceSwitch(
+                    strings(TextId.UPDATE_CHECK_ON_STARTUP), strings(TextId.UPDATE_CHECK_ON_STARTUP_DETAIL),
+                    preferences.checkUpdatesOnStartup
+                ) { app.updatePreferences(app.preferences.copy(checkUpdatesOnStartup = it)) }
+                HorizontalDivider(color = colors.line)
+                UpdateControls(app.updates)
+            }
+
             SettingsSection(strings(TextId.APPEARANCE)) {
                 PreferenceChoice(
                     strings(TextId.LANGUAGE), preferences.language,
@@ -188,6 +201,42 @@ internal fun SettingsPage(app: DeckState, saveWorkspace: () -> Unit) {
         VerticalScrollbar(rememberScrollbarAdapter(scroll), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
     }
     if (showAbout) AboutDialog { showAbout = false }
+}
+
+@Composable
+private fun UpdateControls(updates: UpdateState) {
+    val strings = LocalStrings.current
+    val colors = DeckTheme.colors
+    val uriHandler = LocalUriHandler.current
+    val available = updates.available
+    var releaseLinkFailed by remember(available) { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        DeckButton(strings(TextId.UPDATE_CHECK), Glyph.REFRESH, style = DeckButtonStyle.OUTLINE, enabled = !updates.busy) {
+            releaseLinkFailed = false
+            updates.check()
+        }
+
+        if (available != null) {
+            Text(strings(TextId.UPDATE_AVAILABLE, available.version), color = colors.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            if (available.installerName == null) {
+                Text(strings(TextId.UPDATE_MANUAL_INSTALL), color = colors.muted, fontSize = 12.sp)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (available.installerName != null) {
+                    DeckButton(strings(TextId.UPDATE_INSTALL), Glyph.DOWNLOAD, style = DeckButtonStyle.PRIMARY,
+                        enabled = !updates.busy, onClick = updates::install)
+                }
+                DeckTextButton(strings(TextId.UPDATE_VIEW_RELEASE)) {
+                    releaseLinkFailed = runCatching { uriHandler.openUri(available.releaseUrl) }.isFailure
+                }
+            }
+        }
+
+        if (updates.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        updates.status?.let { Text(strings(it), color = colors.muted, fontSize = 12.sp) }
+        if (releaseLinkFailed) Text(strings(TextId.UPDATE_OPEN_RELEASE_FAILED), color = colors.red, fontSize = 12.sp)
+    }
 }
 
 private fun configurationFileDialog(title: String, mode: Int, select: (Path) -> Unit) {

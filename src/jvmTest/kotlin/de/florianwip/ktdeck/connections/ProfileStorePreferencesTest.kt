@@ -19,7 +19,8 @@ class ProfileStorePreferencesTest {
             Files.writeString(folder.resolve("appearance.properties"), "darkMode=true\neditorFontSize=999\n")
             assertEquals(DeckPreferences(theme = ThemeOption.DARK), store.preferences())
             val chosen = DeckPreferences(LanguageOption.ENGLISH, ThemeOption.SYSTEM, StartupOption.EMPTY,
-                autosave = false, showHidden = true, editorFontSize = 18, terminalFontSize = 16)
+                autosave = false, showHidden = true, editorFontSize = 18, terminalFontSize = 16,
+                checkUpdatesOnStartup = false)
             store.savePreferences(chosen)
             assertEquals(chosen, ProfileStore(folder).preferences())
         } finally {

@@ -1,5 +1,16 @@
 # Changelog
 
+## 26.0.1
+
+### Added
+
+- Check GitHub for new ktDeck releases at startup or manually under **Settings → Updates**. You can turn off the startup check. When you choose to update, ktDeck downloads the installer for supported platforms, verifies its SHA-256 checksum and opens it for installation.
+- Double-click a saved SSH or SFTP target to start connecting. If a password is required, the dialog focuses the password field.
+
+### Fixed
+
+- Restored typing in local terminals and SSH shells. New sessions in the active pane receive keyboard focus when they open.
+
 ## 26.0.0
 
 - Desktop workspace with resizable SSH, SFTP, local terminal and editor panes.

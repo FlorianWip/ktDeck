@@ -48,6 +48,7 @@ import de.florianwip.ktdeck.components.DeckAction
 import de.florianwip.ktdeck.components.DeckButton
 import de.florianwip.ktdeck.components.DeckButtonStyle
 import de.florianwip.ktdeck.components.DeckField
+import de.florianwip.ktdeck.components.DeckIcon
 import de.florianwip.ktdeck.components.DeckTextButton
 import de.florianwip.ktdeck.components.DeckTheme
 import de.florianwip.ktdeck.components.DeckTooltip
@@ -128,6 +129,23 @@ internal fun DeckWindow(app: DeckState) {
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
+        val update = app.updates.available
+        if (update != null && app.updates.showBanner && app.startup == null && app.page != DeckPage.SETTINGS) {
+            Row(
+                Modifier.fillMaxWidth().background(colors.tint).padding(horizontal = 11.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                DeckIcon(Glyph.DOWNLOAD, color = colors.onTint)
+                Text(strings(TextId.UPDATE_AVAILABLE, update.version), Modifier.weight(1f), color = colors.onTint,
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                DeckButton(strings(TextId.UPDATE_SHOW_DETAILS), Glyph.INFO, style = DeckButtonStyle.OUTLINE) {
+                    app.page = DeckPage.SETTINGS
+                }
+                DeckAction(Glyph.CLOSE, strings(TextId.UPDATE_DISMISS_NOTIFICATION), color = colors.onTint,
+                    onClick = app.updates::dismissBanner)
+            }
+        }
         when (app.page) {
             DeckPage.WORKSPACE -> {
                 if (app.workspaces.size > 1) WorkspaceTabs(app)

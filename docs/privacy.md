@@ -1,10 +1,14 @@
 # Privacy and local data
 
-ktDeck runs on your desktop and connects directly to the hosts you select. The app has no analytics, crash-reporting service, account backend or automatic update checks. Links in the About dialog open in your default browser. The browser and the destination service handle those visits.
+ktDeck runs on your desktop and connects directly to the hosts you select. The app has no analytics, crash-reporting service or account backend. Links in ktDeck open in your default browser. The browser and the destination service handle those visits.
 
 ## Connections
 
 SSH and SFTP send connection and authentication data to the selected host as required by the protocol. Shell commands and file transfers go to that host. Its operator may log connection activity and store files you upload. The app keeps connection passwords and key passphrases in memory for authentication. Private keys remain in their files.
+
+## Updates
+
+The update check contacts the public ktDeck Releases page on GitHub over HTTPS. You can turn the startup check off in Settings. When you choose to install an update, ktDeck downloads the installer and checksum from GitHub and temporarily stores the installer on your device.
 
 ## Local data
 

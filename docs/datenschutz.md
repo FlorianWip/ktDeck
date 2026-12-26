@@ -1,10 +1,14 @@
 # Datenschutz und lokale Daten
 
-ktDeck läuft auf deinem Desktop und verbindet sich direkt mit den von dir ausgewählten Hosts. Die App hat keine Analysefunktion, keinen Dienst für Absturzberichte, keine Benutzerkonten und keine automatische Update-Suche. Links im Über-Dialog werden im Standardbrowser geöffnet. Der Browser und der jeweilige Dienst verarbeiten diese Aufrufe.
+ktDeck läuft auf deinem Desktop und verbindet sich direkt mit den von dir ausgewählten Hosts. Die App hat keine Analysefunktion, keinen Dienst für Absturzberichte und keine Benutzerkonten. Links in ktDeck werden im Standardbrowser geöffnet. Der Browser und der jeweilige Dienst verarbeiten diese Aufrufe.
 
 ## Verbindungen
 
 SSH und SFTP senden die für das Protokoll erforderlichen Verbindungs- und Anmeldedaten an den ausgewählten Host. Shell-Befehle und Dateiübertragungen gehen an diesen Host. Dessen Betreiber kann Verbindungen protokollieren und hochgeladene Dateien speichern. Die App hält Passwörter und Schlüssel-Passphrasen zur Anmeldung im Arbeitsspeicher. Private Schlüssel bleiben in ihren Dateien.
+
+## Updates
+
+Die Update-Prüfung ruft die öffentliche Release-Seite von ktDeck auf GitHub per HTTPS ab. Die Prüfung beim Start kannst du in den Einstellungen ausschalten. Wenn du ein Update installierst, lädt ktDeck den Installer und dessen Prüfsumme von GitHub und legt den Installer vorübergehend auf deinem Gerät ab.
 
 ## Lokale Daten
 

@@ -12,6 +12,7 @@ import de.florianwip.ktdeck.i18n.DeckStrings
 import de.florianwip.ktdeck.i18n.TextId
 import de.florianwip.ktdeck.i18n.UiMessage
 import de.florianwip.ktdeck.i18n.message
+import de.florianwip.ktdeck.updates.UpdateState
 import de.florianwip.ktdeck.workspaces.DeckPane
 import de.florianwip.ktdeck.workspaces.DeckWorkspace
 import de.florianwip.ktdeck.workspaces.WorkspaceState
@@ -55,6 +56,7 @@ internal class DeckState(
 ) {
     val workspaces = mutableStateListOf<DeckWorkspace>()
     val sftpTransferLimits = SftpTransferLimits(initialPreferences.sftpTransfers)
+    val updates = UpdateState(scope)
     var selected by mutableStateOf(initial.selected)
         private set
     var page by mutableStateOf(DeckPage.WORKSPACE)

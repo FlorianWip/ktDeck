@@ -12,7 +12,7 @@ Set the Java system property `ktdeck.dataDir` to use an explicit directory.
 
 | File | Contents |
 | --- | --- |
-| `appearance.properties` | Interface, startup, session, file browser, typography, and SFTP transfer preferences |
+| `appearance.properties` | Interface, startup, updates, session, file browser, typography, and SFTP transfer preferences |
 | `profiles.properties` | Profile IDs, names, hosts, ports, usernames, optional key paths and SFTP commands |
 | `hosts.properties` | Previously accepted SHA-256 host fingerprints keyed by host and port |
 | `workspace.properties` | Last session with tab IDs and names, selected tab, pane layout and modes, profile references, directory paths and local editor tabs |

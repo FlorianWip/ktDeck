@@ -26,6 +26,8 @@ On macOS open the DMG and drag ktDeck to Applications. On Windows run the MSI. O
 
 Open **Settings → About ktDeck** to see the running version, Java version and license texts.
 
+Use **Settings → Updates** to check for published versions or switch off the check on startup. When you choose to install an update, ktDeck downloads the installer for your platform, verifies its SHA-256 checksum and opens it. On macOS, drag the app from the mounted disk image to Applications to finish the update.
+
 ## Build from source
 
 From the repository root, use a JDK 25 with `JAVA_HOME` pointing to it. The Gradle Wrapper downloads the build dependencies on the first run.

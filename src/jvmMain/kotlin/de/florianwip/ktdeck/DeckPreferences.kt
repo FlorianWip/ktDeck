@@ -15,7 +15,8 @@ internal data class DeckPreferences(
     val showHidden: Boolean = false,
     val editorFontSize: Int = 14,
     val terminalFontSize: Int = 13,
-    val sftpTransfers: SftpTransferSettings = SftpTransferSettings()
+    val sftpTransfers: SftpTransferSettings = SftpTransferSettings(),
+    val checkUpdatesOnStartup: Boolean = true
 ) {
     companion object {
         val fontSizes = 11..22

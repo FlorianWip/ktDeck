@@ -25,6 +25,7 @@ ktDeck speichert die Tab-Namen, Rasteranordnung, Fenstermodi, zugehörigen Ziele
 ## Einstellungen
 
 - **Darstellung** stellt die Oberfläche auf Deutsch oder Englisch und das Farbschema auf Hell oder Dunkel. Für beides kannst du die Systemeinstellung verwenden. ktDeck verwendet Englisch, wenn die Systemsprache weder Deutsch noch Englisch ist.
+- **Updates** prüft beim Start, ob auf GitHub eine neuere Version veröffentlicht ist. Du kannst die Startprüfung ausschalten und jederzeit manuell suchen. Nach deiner Bestätigung lädt ktDeck den passenden Installer herunter, prüft dessen SHA-256-Prüfsumme und öffnet ihn. Auf macOS ziehst du ktDeck aus dem geöffneten Disk-Image in den Programme-Ordner.
 - **Start und Sitzung** steuert die Startauswahl. Du kannst direkt die letzte Sitzung fortsetzen oder leer starten. Schalte das automatische Speichern aus, wenn du den Sitzungsstand nur über **Sitzung jetzt speichern** aktualisieren möchtest.
 - **Dateien und Text** bietet eine Vorgabe für versteckte Dateien in SFTP und getrennte Schriftgrößen für den Texteditor und die Terminals. Im Menü der SFTP-Dateiliste kannst du versteckte Dateien pro Fenster ein- und ausblenden.
 - **SFTP-Übertragungen** steuert die Anzahl gleichzeitiger Dateiübertragungen und die separaten Gesamtlimits für Uploads und Downloads. Der Standard sind zehn parallele Übertragungen. `0 KiB/s` bedeutet unbegrenzt. Hier stellst du auch ein, ob Ordner-Uploads versteckte Einträge einschließen und ob das Übertragungsfenster automatisch aufgehen soll.
@@ -32,7 +33,7 @@ ktDeck speichert die Tab-Namen, Rasteranordnung, Fenstermodi, zugehörigen Ziele
 
 ## Ziele und Anmeldung
 
-Lege unter **Verbindungsziele → Neues Ziel** ein Profil mit Host, Port und Benutzername an. Die Schaltflächen **SSH** und **SFTP** öffnen den Verbindungsdialog. Im getrennten Arbeitsfenster startest du ihn mit **Server verbinden** oder dem Kettensymbol. Wähle in der Seitenleiste ein gespeichertes Ziel, um das Formular daneben zu befüllen, oder **Neue Verbindung** für freie Eingaben. Ohne gespeicherte Ziele ist nur das Formular sichtbar. Du kannst dich mit einem Passwort oder mit einem privaten SSH-Schlüssel anmelden. Die Schlüsselauswahl beginnt in `~/.ssh`, falls der Ordner existiert.
+Lege unter **Verbindungsziele → Neues Ziel** ein Profil mit Host, Port und Benutzername an. Die Schaltflächen **SSH** und **SFTP** öffnen den Verbindungsdialog. Im getrennten Arbeitsfenster startest du ihn mit **Server verbinden** oder dem Kettensymbol. Wähle in der Seitenleiste ein gespeichertes Ziel, um das Formular daneben zu befüllen, oder **Neue Verbindung** für freie Eingaben. Ein Doppelklick auf ein gespeichertes Ziel startet die Anmeldung. Falls noch ein Passwort nötig ist, springt der Fokus in das Passwortfeld. Ohne gespeicherte Ziele ist nur das Formular sichtbar. Du kannst dich mit einem Passwort oder mit einem privaten SSH-Schlüssel anmelden. Die Schlüsselauswahl beginnt in `~/.ssh`, falls der Ordner existiert.
 
 Klicke in der Profilübersicht auf **Verbindungsziel duplizieren**, um ein bestehendes Profil als Vorlage zu verwenden. Die Kopie übernimmt Host, Port, Benutzername und gegebenenfalls Schlüsselpfad und SFTP-Befehl. Passe die Angaben im Formular an und speichere die Kopie als eigenes Ziel.
 

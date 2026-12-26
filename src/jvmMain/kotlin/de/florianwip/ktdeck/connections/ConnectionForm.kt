@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,6 +52,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -88,6 +90,7 @@ internal fun ConnectionForm(
     onSubmit: (profile: Profile, secret: CharArray, save: Boolean) -> Unit
 ) {
     var profile by remember(initialProfile, mode) { mutableStateOf(initialProfile) }
+    var pendingConnection by remember(initialProfile, mode) { mutableStateOf<UUID?>(null) }
     val showProfiles = mode != null && profiles.isNotEmpty()
     var name by remember(profile, mode) { mutableStateOf(profile?.name.orEmpty()) }
     var hostname by remember(profile, mode) { mutableStateOf(profile?.host.orEmpty()) }
@@ -108,6 +111,14 @@ internal fun ConnectionForm(
     val secretFocus = remember { FocusRequester() }
     val strings = LocalStrings.current
     val colors = DeckTheme.colors
+
+    fun selectProfile(selected: Profile?) {
+        pendingConnection = null
+        if (profile?.id != selected?.id) {
+            password = ""
+            profile = selected
+        }
+    }
 
     fun dismiss() {
         password = ""
@@ -205,12 +216,14 @@ internal fun ConnectionForm(
                     val sidebarWidth = if (maxWidth < 550.dp) 160.dp else 196.dp
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         if (showProfiles) {
-                            ConnectionProfiles(profiles, profile, Modifier.width(sidebarWidth)) { selected ->
-                                if (profile?.id != selected?.id) {
-                                    password = ""
-                                    profile = selected
+                            ConnectionProfiles(
+                                profiles, profile, Modifier.width(sidebarWidth),
+                                onSelect = ::selectProfile,
+                                onConnect = { selected ->
+                                    selectProfile(selected)
+                                    pendingConnection = selected.id
                                 }
-                            }
+                            )
                         }
                         val scroll = rememberScrollState()
                         Box(Modifier.weight(1f).heightIn(max = 485.dp)) {
@@ -267,11 +280,18 @@ internal fun ConnectionForm(
                                     DeckField(strings(TextId.SFTP_COMMAND_OPTIONAL), command, { command = it }, Modifier.fillMaxWidth())
                                 }
                                 LaunchedEffect(profile, mode) {
+                                    if (pendingConnection != null) return@LaunchedEffect
                                     when {
                                         mode == null -> nameFocus.requestFocus()
                                         profile == null -> hostFocus.requestFocus()
                                         else -> secretFocus.requestFocus()
                                     }
+                                }
+                                LaunchedEffect(pendingConnection) {
+                                    val target = pendingConnection ?: return@LaunchedEffect
+                                    pendingConnection = null
+                                    // The form fields and focus targets now belong to the requested profile.
+                                    if (target == profile?.id) submit()
                                 }
                             }
                             if (scrollable) {
@@ -307,7 +327,8 @@ private fun ConnectionProfiles(
     profiles: List<Profile>,
     selected: Profile?,
     modifier: Modifier,
-    onSelect: (Profile?) -> Unit
+    onSelect: (Profile?) -> Unit,
+    onConnect: (Profile) -> Unit
 ) {
     val strings = LocalStrings.current
     val colors = DeckTheme.colors
@@ -319,7 +340,11 @@ private fun ConnectionProfiles(
             ConnectionProfileRow(strings(TextId.NEW_CONNECTION), null, selected == null) { onSelect(null) }
             LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 items(profiles, key = { it.id }) { profile ->
-                    ConnectionProfileRow(profile.name, profile.endpoint(), profile.id == selected?.id) { onSelect(profile) }
+                    ConnectionProfileRow(
+                        profile.name, profile.endpoint(), profile.id == selected?.id,
+                        onConnect = { onConnect(profile) },
+                        onSelect = { onSelect(profile) }
+                    )
                 }
             }
         }
@@ -327,13 +352,20 @@ private fun ConnectionProfiles(
 }
 
 @Composable
-private fun ConnectionProfileRow(label: String, endpoint: String?, selected: Boolean, onSelect: () -> Unit) {
-    val strings = LocalStrings.current
+private fun ConnectionProfileRow(
+    label: String,
+    endpoint: String?,
+    selected: Boolean,
+    onConnect: (() -> Unit)? = null,
+    onSelect: () -> Unit
+) {
     val colors = DeckTheme.colors
     val shape = RoundedCornerShape(5.dp)
     Row(
         Modifier.fillMaxWidth().clip(shape).background(if (selected) colors.tint else colors.field)
-            .selectable(selected, role = Role.RadioButton, onClick = onSelect).padding(8.dp),
+            .semantics { this.selected = selected }
+            .combinedClickable(role = Role.RadioButton, onDoubleClick = onConnect, onClick = onSelect)
+            .padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

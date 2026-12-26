@@ -56,6 +56,11 @@ internal val appLogo by lazy {
 fun main() = application {
     val scope = rememberCoroutineScope()
     val app = remember(scope) { openDeck(ProfileStore.open(), scope) }
+
+    LaunchedEffect(app) {
+        if (app.preferences.checkUpdatesOnStartup) app.updates.check(manual = false)
+    }
+
     val windowPersistence = remember(app) {
         val saved = runCatching { app.store.windowState() }.getOrNull()
         val initial = saved?.copy(bounds = saved.bounds.fit(desktopWorkAreas()))
