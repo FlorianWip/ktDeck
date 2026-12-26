@@ -10,9 +10,17 @@ ktDeck is a desktop workspace for SFTP, SSH, local terminals and text editing on
 - Open local and remote files in a tabbed UTF-8 editor with syntax highlighting, automatic indentation and conflict detection on save.
 - Work in interactive SSH shells and local terminals directly in the workspace.
 
+## Screenshots
+
+![Dark ktDeck workspace with side-by-side SFTP file browsers, a YAML editor and an SSH shell](docs/screenshots/workspace.png)
+
+| Saved connection profiles | Parallel SFTP transfers |
+| --- | --- |
+| [![SFTP connection dialog with saved profiles and connection fields](docs/screenshots/connection-dialog.png)](docs/screenshots/connection-dialog.png) | [![SFTP transfer queue showing two active uploads and a completed transfer](docs/screenshots/sftp-transfers.png)](docs/screenshots/sftp-transfers.png) |
+
 ## Install
 
-Choose a macOS DMG for Apple Silicon or Intel, a Windows x64 MSI, or a Linux x64 DEB from [GitHub Releases](https://github.com/FlorianWip/ktDeck/releases). The installers include a Java runtime. Each release includes SHA-256 checksums and a platform-specific archive of library versions and licenses.
+Choose a macOS DMG for Apple Silicon or Intel, a Windows x64 MSI, or a Linux x64 DEB from [GitHub Releases](https://github.com/FlorianWip/ktDeck/releases). The installers bundle Java 25 so ktDeck is ready to run after installation. Each release includes SHA-256 checksums and a platform-specific archive of library versions and licenses.
 
 On macOS open the DMG and drag ktDeck to Applications. On Windows run the MSI. On a compatible Debian or Ubuntu system install the downloaded package with `sudo apt install ./ktDeck-<version>-linux-x64.deb`, substituting the actual file name.
 
