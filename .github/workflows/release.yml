@@ -1,0 +1,184 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      app: ${{ steps.version.outputs.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate release version
+        id: version
+        shell: bash
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^ktdeckVersion=//p' gradle.properties)"
+          if [[ ! "$version" =~ ^(0[1-9]|[1-9][0-9])\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]]; then
+            echo "Invalid ktdeckVersion in gradle.properties: $version."
+            exit 1
+          fi
+          if [[ "$REF_TYPE" == tag && "$REF_NAME" != "v$version" ]]; then
+            echo "Tag $REF_NAME does not match app version $version."
+            exit 1
+          fi
+          if [[ "$(awk '/^## / { print; exit }' CHANGELOG.md)" != "## $version" ]]; then
+            echo "The first changelog entry must be for $version."
+            exit 1
+          fi
+          echo "app=$version" >> "$GITHUB_OUTPUT"
+
+  installers:
+    needs: version
+    name: Installer (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            platform: macos-arm64
+            format: dmg
+          - runner: macos-15-intel
+            platform: macos-x64
+            format: dmg
+          - runner: windows-2025
+            platform: windows-x64
+            format: msi
+          - runner: ubuntu-24.04
+            platform: linux-x64
+            format: deb
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fakeroot
+      - name: Set up WiX for MSI packaging
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
+            $wixBin = "${env:ProgramFiles(x86)}\WiX Toolset v3.14\bin"
+            if (-not (Test-Path "$wixBin\candle.exe")) {
+              choco install wixtoolset --version 3.14.1 --no-progress -y
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+            if (-not (Test-Path "$wixBin\candle.exe")) { throw "WiX 3.14 is missing." }
+            $wixBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+      - name: Test and build installer
+        shell: bash
+        run: ./gradlew --no-daemon jvmTest releaseInformation packageDistributionForCurrentOS
+      - name: Collect installer and legal files
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.app }}
+          PLATFORM: ${{ matrix.platform }}
+          FORMAT: ${{ matrix.format }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version=//p' build/release-information/build.properties)"
+          if [[ "$VERSION" != "$version" ]]; then
+            echo "Packaged version $version does not match release version $VERSION."
+            exit 1
+          fi
+          shopt -s nullglob
+          installers=(build/compose/binaries/main/"$FORMAT"/*."$FORMAT")
+          if [[ "${#installers[@]}" -ne 1 ]]; then
+            echo "Expected exactly one .$FORMAT installer."
+            exit 1
+          fi
+          prefix="ktDeck-$version-$PLATFORM"
+          mkdir -p dist
+          cp "${installers[0]}" "dist/$prefix.$FORMAT"
+          tar -czf "dist/$prefix-release-information.tar.gz" -C build/release-information .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.platform }}
+          path: dist/
+          if-no-files-found: error
+
+  shared:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon jsNodeTest
+
+  assemble:
+    needs: [version, installers, shared]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          merge-multiple: true
+          path: dist
+      - name: Collect source archives and checksums
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.app }}
+        run: bash scripts/assemble-release.sh dist "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: dist/
+          if-no-files-found: error
+
+  draft:
+    if: github.ref_type == 'tag'
+    needs: assemble
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: dist
+      - name: Create GitHub release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "A release for $TAG already exists. The new files are in the release-assets artifact."
+            exit 0
+          fi
+          {
+            echo 'Select the installer for your operating system and CPU. Verify the download with SHA256SUMS.txt.'
+            echo
+            echo 'The release information archives contain the dependency inventory and licenses. Source archives for the bundled Java runtime, JediTerm and Pty4J are included.'
+            echo
+            awk '/^## / { if (entry++) exit; next } entry { print }' CHANGELOG.md
+          } > /tmp/ktdeck-release-notes
+          gh release create "$TAG" --verify-tag --draft --title "ktDeck ${TAG#v}" \
+            --notes-file /tmp/ktdeck-release-notes dist/*

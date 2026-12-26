@@ -2,3 +2,4 @@
 	path = .codex/guidelines
 	url = git@github.com:FlorianWip/ai-development-guidelines.git
 	branch = master
+	update = none

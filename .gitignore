@@ -6,3 +6,7 @@ out/
 .env
 .env.*
 !.env.example
+.kotlin/
+node_modules/
+local.properties
+.DS_Store

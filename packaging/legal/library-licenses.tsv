@@ -1,0 +1,17 @@
+# Module, group, or group prefix ending in .* | SPDX expression | Project URL
+androidx.*|Apache-2.0|https://source.android.com/docs/setup/about/licenses
+org.jetbrains.androidx.*|Apache-2.0|https://github.com/JetBrains/compose-multiplatform
+org.jetbrains.compose.*|Apache-2.0|https://github.com/JetBrains/compose-multiplatform
+org.jetbrains.kotlin|Apache-2.0|https://github.com/JetBrains/kotlin
+org.jetbrains.kotlinx|Apache-2.0|https://github.com/Kotlin
+org.jetbrains.runtime|Apache-2.0|https://github.com/JetBrains/JetBrainsRuntime
+org.jetbrains:annotations|Apache-2.0|https://github.com/JetBrains/java-annotations
+org.jetbrains.skiko|Apache-2.0|https://github.com/JetBrains/skiko
+org.jetbrains.jediterm:jediterm-core|LGPL-3.0-only|https://github.com/JetBrains/jediterm
+org.jetbrains.pty4j:pty4j|EPL-1.0|https://github.com/JetBrains/pty4j
+org.apache.sshd|Apache-2.0|https://mina.apache.org/sshd-project/
+org.bouncycastle|LicenseRef-BouncyCastle|https://www.bouncycastle.org/resources/java/
+org.slf4j:jcl-over-slf4j|Apache-2.0|https://www.slf4j.org/legacy.html
+org.slf4j|MIT|https://www.slf4j.org/
+net.java.dev.jna|Apache-2.0 OR LGPL-2.1-or-later|https://github.com/java-native-access/jna
+org.jspecify|Apache-2.0|https://github.com/jspecify/jspecify

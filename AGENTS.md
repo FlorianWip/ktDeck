@@ -1,6 +1,5 @@
-# Standalone Kotlin/JVM Application — Agent Instructions
+# ktDeck development
 
-The guidelines submodule at `.codex/guidelines` uses `git@github.com:FlorianWip/ai-development-guidelines.git`.
-Read `.codex/guidelines/AGENTS.md`, `.codex/guidelines/instructions/general.md`, `.codex/guidelines/instructions/simplicity.md` and `.codex/guidelines/platforms/standalone-jvm.md`. For new projects also read `.codex/guidelines/workflows/new-cross-platform-project.md`.
+ktDeck ships a Compose Multiplatform desktop app for macOS, Windows and Linux. The portable editor and layout rules in `commonMain` also run on Kotlin/JS. Keep desktop I/O, SSH, PTYs and host integration in `jvmMain`.
 
-This is a **standalone Kotlin/JVM** project, not a Minecraft plugin or a Quarkus service. Use JDK 25, Gradle Kotlin DSL, a simple entrypoint and no unnecessary framework or DI container. Add dependencies/build changes only with approval. Git operations require explicit permission.
+Use JDK 25 and the checked-in Gradle Wrapper. Run `./gradlew jvmTest jsNodeTest` for model tests and `./gradlew packageApp` for the desktop image. Follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [Kotlin review workflow](docs/kotlin-review.md).
