@@ -9,7 +9,7 @@ ktDeck is a desktop workspace for SFTP, SSH, remote Docker, local terminals and 
 - Browse local and remote directories side by side and copy files using transfer actions, the clipboard or drag and drop. Check progress and errors in the transfer list.
 - Open local and remote files in a tabbed UTF-8 editor with syntax highlighting, automatic indentation and conflict detection on save.
 - Work in interactive SSH shells and local terminals directly in the workspace.
-- Manage Docker over SSH. Start, stop and restart containers, see the containers and images for each Compose project, and identify unused images for cleanup.
+- Manage Docker over SSH. Start, stop and restart containers, rebuild images from Compose files and Dockerfiles on the host, and identify unused images for cleanup.
 
 ## Screenshots
 

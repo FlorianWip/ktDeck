@@ -37,6 +37,8 @@ The [release guide](release.md) covers native installers, license inventories, s
 
 Run `./scripts/dev-macos.command` from the repository root. The script starts **ktDeck Dev** with session data in `build/dev/data` and rebuilds when source files change. A successful build restarts the preview. If a build fails, the last preview stays open. Press `Ctrl+C` in the terminal to stop watching and close the preview.
 
+ktDeck Dev shows the current release notes on every launch. The watcher rebuilds the preview when you edit `CHANGELOG.md`.
+
 ## Desktop checklist
 
 Use an [isolated data directory](data-and-migration.md#development-and-test-data), an SSH server you control and sample files. A YAML document with comments, nested keys and a Unicode character is enough for the editor and transfer checks.

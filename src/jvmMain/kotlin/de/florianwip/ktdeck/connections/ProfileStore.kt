@@ -8,6 +8,7 @@ import de.florianwip.ktdeck.files.SftpTransferSettings
 import de.florianwip.ktdeck.i18n.LanguageOption
 import de.florianwip.ktdeck.i18n.TextId
 import de.florianwip.ktdeck.i18n.message
+import de.florianwip.ktdeck.updates.releaseVersionNumber
 import de.florianwip.ktdeck.window.DesktopWindowState
 import de.florianwip.ktdeck.workspaces.WorkspaceState
 import java.io.OutputStream
@@ -27,6 +28,19 @@ import java.util.UUID
 /** The local connection profiles, host trust, appearance and workspace snapshot. */
 internal class ProfileStore(private val folder: Path) {
     fun preferences(): DeckPreferences = readPreferences(load("appearance"))
+
+    fun lastSeenRelease(): String? = load("release").getProperty("seenVersion")
+
+    fun hasPreviousInstallation(): Boolean = Files.isRegularFile(filePath("window")) ||
+        ConfigurationFile.entries.any { Files.isRegularFile(filePath(it.stem)) }
+
+    fun markReleaseSeen(version: String) {
+        val current = requireNotNull(releaseVersionNumber(version))
+        update("release") { values ->
+            val previous = values.getProperty("seenVersion")?.let(::releaseVersionNumber)
+            if (previous == null || current > previous) values.setProperty("seenVersion", version)
+        }
+    }
 
     private fun readPreferences(values: Properties): DeckPreferences {
         val defaults = DeckPreferences()

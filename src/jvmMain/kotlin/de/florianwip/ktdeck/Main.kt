@@ -27,6 +27,7 @@ import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import de.florianwip.ktdeck.about.startupChangelog
 import de.florianwip.ktdeck.components.DeckTheme
 import de.florianwip.ktdeck.connections.ProfileStore
 import de.florianwip.ktdeck.i18n.LocalStrings
@@ -72,11 +73,14 @@ fun main() = application {
         position = initialWindow?.bounds?.position ?: WindowPosition.Aligned(Alignment.Center),
         placement = initialWindow?.placement ?: WindowPlacement.Floating
     )
+    val saveWindowState: suspend () -> Unit = {
+        windowPersistence.record(state.observe())
+        withContext(Dispatchers.IO) { windowPersistence.flushSafely() }
+    }
     val quit = {
         app.quit {
-            windowPersistence.record(state.observe())
             scope.launch {
-                withContext(Dispatchers.IO) { windowPersistence.flushSafely() }
+                saveWindowState()
                 exitApplication()
             }
         }
@@ -122,12 +126,18 @@ fun main() = application {
             ThemeOption.LIGHT -> false
         }
         CompositionLocalProvider(LocalStrings provides app.strings, LocalPreferences provides app.preferences) {
-            DeckTheme(dark) { DeckWindow(app) }
+            DeckTheme(dark) {
+                DeckWindow(app, installUpdate = { app.installUpdate(saveWindowState) { exitApplication() } })
+            }
         }
     }
 }
 
-internal fun openDeck(store: ProfileStore, scope: CoroutineScope): DeckState {
+internal fun openDeck(
+    store: ProfileStore,
+    scope: CoroutineScope,
+    previewReleaseNotes: Boolean = java.lang.Boolean.getBoolean("ktdeck.dev"),
+): DeckState {
     val loadedPreferences = runCatching { store.preferences() }
     val preferences = loadedPreferences.getOrDefault(DeckPreferences())
     val state = runCatching { if (preferences.startup != StartupOption.EMPTY) store.lastWorkspace() else null }
@@ -136,7 +146,10 @@ internal fun openDeck(store: ProfileStore, scope: CoroutineScope): DeckState {
     val startup = if (preferences.startup == StartupOption.ASK) {
         StartupWorkspaces(state.getOrNull(), saved.getOrDefault(emptyList()))
     } else null
-    val desktop = DeckState(store, scope, session ?: WorkspaceState.initial(), preferences, startup)
+    val releaseNotes = runCatching { startupChangelog(store, previewReleaseNotes) }.onFailure { failure ->
+        System.getLogger("ktDeck").log(System.Logger.Level.WARNING, "Could not load the startup changelog", failure)
+    }.getOrNull()
+    val desktop = DeckState(store, scope, session ?: WorkspaceState.initial(), preferences, startup, releaseNotes)
     val failure = loadedPreferences.exceptionOrNull() ?: state.exceptionOrNull() ?: saved.exceptionOrNull()
     if (failure != null) desktop.error = message(TextId.SETTINGS_LOAD_ERROR, failure.displayMessage())
     return desktop
@@ -145,7 +158,7 @@ internal fun openDeck(store: ProfileStore, scope: CoroutineScope): DeckState {
 private fun workspaceShortcut(app: DeckState, event: KeyEvent): Boolean {
     val shortcut = event.isMetaPressed || event.isCtrlPressed && event.isShiftPressed
     if (!shortcut || event.type != KeyEventType.KeyDown || app.startup != null || app.savedWorkspacePicker != null || app.importingConfiguration ||
-        app.form != null || app.confirm != null
+        app.form != null || app.confirm != null || app.quitting || app.releaseNotes != null
     ) return false
     return when (event.key) {
         Key.T -> {

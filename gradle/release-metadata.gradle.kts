@@ -86,6 +86,7 @@ tasks.named<Copy>("jvmProcessResources") {
     into("META-INF/ktdeck") {
         from(generated)
         from(rootProject.file("LICENSE"), rootProject.file("NOTICE"), rootProject.file("THIRD_PARTY_NOTICES.md"))
+        from(rootProject.file("CHANGELOG.md"))
         from(rootProject.file("docs/privacy.md"), rootProject.file("docs/datenschutz.md"))
         into("licenses") {
             from(rootProject.fileTree("packaging/legal") { include("**/*.txt") })

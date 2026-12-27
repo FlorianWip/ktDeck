@@ -48,6 +48,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.florianwip.ktdeck.about.AboutDialog
+import de.florianwip.ktdeck.about.ChangelogDialog
+import de.florianwip.ktdeck.about.ReleaseInformation
 import de.florianwip.ktdeck.components.DeckButton
 import de.florianwip.ktdeck.components.DeckButtonStyle
 import de.florianwip.ktdeck.components.DeckField
@@ -67,7 +69,7 @@ import java.nio.file.Path
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun SettingsPage(app: DeckState, saveWorkspace: () -> Unit) {
+internal fun SettingsPage(app: DeckState, saveWorkspace: () -> Unit, installUpdate: () -> Unit) {
     val strings = LocalStrings.current
     val colors = DeckTheme.colors
     val preferences = app.preferences
@@ -86,7 +88,7 @@ internal fun SettingsPage(app: DeckState, saveWorkspace: () -> Unit) {
                     preferences.checkUpdatesOnStartup
                 ) { app.updatePreferences(app.preferences.copy(checkUpdatesOnStartup = it)) }
                 HorizontalDivider(color = colors.line)
-                UpdateControls(app.updates)
+                UpdateControls(app.updates, installUpdate = installUpdate)
             }
 
             SettingsSection(strings(TextId.APPEARANCE)) {
@@ -204,17 +206,26 @@ internal fun SettingsPage(app: DeckState, saveWorkspace: () -> Unit) {
 }
 
 @Composable
-private fun UpdateControls(updates: UpdateState) {
+private fun UpdateControls(updates: UpdateState, installUpdate: () -> Unit) {
     val strings = LocalStrings.current
     val colors = DeckTheme.colors
     val uriHandler = LocalUriHandler.current
     val available = updates.available
+    val changelog = ReleaseInformation.changelog
     var releaseLinkFailed by remember(available) { mutableStateOf(false) }
+    var showChangelog by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        DeckButton(strings(TextId.UPDATE_CHECK), Glyph.REFRESH, style = DeckButtonStyle.OUTLINE, enabled = !updates.busy) {
-            releaseLinkFailed = false
-            updates.check()
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            DeckButton(strings(TextId.UPDATE_CHECK), Glyph.REFRESH, style = DeckButtonStyle.OUTLINE, enabled = !updates.busy) {
+                releaseLinkFailed = false
+                updates.check()
+            }
+            if (changelog != null) {
+                DeckButton(strings(TextId.CHANGELOG), Glyph.DOCUMENT, style = DeckButtonStyle.OUTLINE) {
+                    showChangelog = true
+                }
+            }
         }
 
         if (available != null) {
@@ -225,7 +236,7 @@ private fun UpdateControls(updates: UpdateState) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (available.installerName != null) {
                     DeckButton(strings(TextId.UPDATE_INSTALL), Glyph.DOWNLOAD, style = DeckButtonStyle.PRIMARY,
-                        enabled = !updates.busy, onClick = updates::install)
+                        enabled = !updates.busy, onClick = installUpdate)
                 }
                 DeckTextButton(strings(TextId.UPDATE_VIEW_RELEASE)) {
                     releaseLinkFailed = runCatching { uriHandler.openUri(available.releaseUrl) }.isFailure
@@ -236,6 +247,10 @@ private fun UpdateControls(updates: UpdateState) {
         if (updates.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         updates.status?.let { Text(strings(it), color = colors.muted, fontSize = 12.sp) }
         if (releaseLinkFailed) Text(strings(TextId.UPDATE_OPEN_RELEASE_FAILED), color = colors.red, fontSize = 12.sp)
+    }
+
+    if (showChangelog && changelog != null) {
+        ChangelogDialog(version = null, markdown = changelog) { showChangelog = false }
     }
 }
 

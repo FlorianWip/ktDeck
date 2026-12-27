@@ -25,7 +25,8 @@ ktDeck speichert die Tab-Namen, Rasteranordnung, Fenstermodi, zugehörigen Ziele
 ## Einstellungen
 
 - **Darstellung** stellt die Oberfläche auf Deutsch oder Englisch und das Farbschema auf Hell oder Dunkel. Für beides kannst du die Systemeinstellung verwenden. ktDeck verwendet Englisch, wenn die Systemsprache weder Deutsch noch Englisch ist.
-- **Updates** prüft beim Start, ob auf GitHub eine neuere Version veröffentlicht ist. Du kannst die Startprüfung ausschalten und jederzeit manuell suchen. Nach deiner Bestätigung lädt ktDeck den passenden Installer herunter, prüft dessen SHA-256-Prüfsumme und öffnet ihn. Auf macOS ziehst du ktDeck aus dem geöffneten Disk-Image in den Programme-Ordner.
+- **Updates** prüft beim Start, ob auf GitHub eine neuere Version veröffentlicht ist. Du kannst die Startprüfung ausschalten und jederzeit manuell suchen. **Installer öffnen und ktDeck beenden** lädt den Installer herunter und prüft dessen SHA-256-Prüfsumme. ktDeck fragt bei offenen Sitzungen oder ungespeicherten Änderungen vor dem Öffnen nach und beendet sich, sobald der Installer geöffnet wurde. Auf macOS ziehst du ktDeck aus dem geöffneten Disk-Image in den Programme-Ordner.
+- Beim ersten Start nach einem Update zeigt ktDeck die Änderungen der installierten Version. Unter **Einstellungen → Updates → Änderungsverlauf** kannst du den vollständigen Verlauf jederzeit öffnen.
 - **Start und Sitzung** steuert die Startauswahl. Du kannst direkt die letzte Sitzung fortsetzen oder leer starten. Schalte das automatische Speichern aus, wenn du den Sitzungsstand nur über **Sitzung jetzt speichern** aktualisieren möchtest.
 - **Dateien und Text** bietet eine Vorgabe für versteckte Dateien in SFTP und getrennte Schriftgrößen für den Texteditor und die Terminals. Im Menü der SFTP-Dateiliste kannst du versteckte Dateien pro Fenster ein- und ausblenden.
 - **SFTP-Übertragungen** steuert die Anzahl gleichzeitiger Dateiübertragungen und die separaten Gesamtlimits für Uploads und Downloads. Der Standard sind zehn parallele Übertragungen. `0 KiB/s` bedeutet unbegrenzt. Hier stellst du auch ein, ob Ordner-Uploads versteckte Einträge einschließen und ob das Übertragungsfenster automatisch aufgehen soll.
@@ -51,6 +52,10 @@ Ein leeres Feld **SFTP-Befehl (optional)** verwendet das Standard-SFTP-Subsystem
 - **Erneut herunterladen** fragt die Registry bei jedem Pull nach den konfigurierten Referenzen. Docker verwendet bereits vorhandene, unveränderte Layer weiter. Damit ein Container ein aktualisiertes Image verwendet, muss Docker ihn neu erstellen. [Docker Pull](https://docs.docker.com/reference/cli/docker/image/pull/), [Docker Compose Up](https://docs.docker.com/reference/cli/docker/compose/up/)
 - **Images** zeigt die auf dem Host vorhandenen Images, Versionstags und die Anzahl der Container, die das Image verwenden. Gestoppte Container zählen mit. Mit **Nur ungenutzte** filterst du die Liste für das Aufräumen.
 - Markiere ungenutzte Einträge und wähle **Ausgewählte entfernen**. Die Bestätigung zeigt die betroffenen Referenzen. ktDeck prüft vor dem Entfernen erneut, ob ein Container das jeweilige Image verwendet. Bei mehreren Tags entfernt die Aktion den ausgewählten Tag. [Docker Image Remove](https://docs.docker.com/reference/cli/docker/image/rm/)
+
+Öffne **Neu bauen** in der Docker-Kopfleiste. Gib für **Compose-Datei** die absoluten Pfade der Dateien auf dem SSH-Host ein. Ein vorhandenes Compose-Projekt kann seine bekannten Pfade und seinen Projektnamen vorschlagen. Der Host benötigt dafür das Docker-Compose-Plugin. [Docker Compose Build](https://docs.docker.com/reference/cli/docker/compose/build/)
+
+Für **Dockerfile** gibst du den absoluten Dateipfad und den gewünschten Image-Namen ein, etwa `mein-image:test`. Der Ordner des Dockerfiles ist der Standard-Build-Kontext. Beide Build-Arten können ohne Cache oder mit erneuter Prüfung der Basis-Images ausgeführt werden. Nach dem Build lädt ktDeck die Übersicht neu. Container verwenden neu gebaute Images nach dem Neuerstellen. [Docker Build](https://docs.docker.com/reference/cli/docker/buildx/build/)
 
 ## Dateien übertragen
 

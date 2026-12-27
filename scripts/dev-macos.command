@@ -47,7 +47,7 @@ trap 'exit 143' TERM
 source_signature() {
     {
         find src/commonMain src/jvmMain packaging -type f -print0 | xargs -0 shasum
-        shasum build.gradle.kts settings.gradle.kts gradle.properties gradle/release-metadata.gradle.kts LICENSE NOTICE THIRD_PARTY_NOTICES.md \
+        shasum build.gradle.kts settings.gradle.kts gradle.properties gradle/release-metadata.gradle.kts LICENSE NOTICE THIRD_PARTY_NOTICES.md CHANGELOG.md \
             docs/privacy.md docs/datenschutz.md
     } | LC_ALL=C sort | shasum
 }

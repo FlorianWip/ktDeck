@@ -38,4 +38,13 @@ class ReleaseInformationTest {
         assertTrue("Privacy" in assertNotNull(ReleaseInformation.document("privacy.md")))
         assertTrue("Datenschutz" in assertNotNull(ReleaseInformation.document("datenschutz.md")))
     }
+
+    @Test
+    fun bundlesTheChangelogForTheInstalledVersion() {
+        val changelog = assertNotNull(ReleaseInformation.changelog)
+        val version = assertNotNull(ReleaseInformation.version)
+        val notes = assertNotNull(changelogEntry(changelog, version))
+        assertTrue(notes.isNotBlank())
+        assertTrue(notes.lineSequence().none { it.startsWith("## ") })
+    }
 }

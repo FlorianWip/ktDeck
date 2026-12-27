@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import de.florianwip.ktdeck.about.ChangelogDialog
 import de.florianwip.ktdeck.components.DeckAction
 import de.florianwip.ktdeck.components.DeckButton
 import de.florianwip.ktdeck.components.DeckButtonStyle
@@ -67,12 +68,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun DeckWindow(app: DeckState) {
+internal fun DeckWindow(app: DeckState, installUpdate: () -> Unit) {
     var rename by remember { mutableStateOf<DeckWorkspace?>(null) }
     var pendingWorkspaceSave by remember { mutableStateOf<DeckWorkspace?>(null) }
     var savedFromHeader by remember { mutableStateOf<UUID?>(null) }
     val strings = LocalStrings.current
     val colors = DeckTheme.colors
+    val releaseNotes = app.releaseNotes
     LaunchedEffect(savedFromHeader) {
         if (savedFromHeader != null) {
             delay(1800)
@@ -130,7 +132,7 @@ internal fun DeckWindow(app: DeckState) {
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
         val update = app.updates.available
-        if (update != null && app.updates.showBanner && app.startup == null && app.page != DeckPage.SETTINGS) {
+        if (update != null && app.updates.showBanner && releaseNotes == null && app.startup == null && app.page != DeckPage.SETTINGS) {
             Row(
                 Modifier.fillMaxWidth().background(colors.tint).padding(horizontal = 11.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -159,7 +161,7 @@ internal fun DeckWindow(app: DeckState) {
             DeckPage.PROFILES -> ProfilesPage(
                 app.profiles, { app.editProfile(null) }, app::editProfile, app::duplicateProfile, app::removeProfile, app::openProfile
             )
-            DeckPage.SETTINGS -> SettingsPage(app, saveWorkspace = { pendingWorkspaceSave = app.workspace })
+            DeckPage.SETTINGS -> SettingsPage(app, saveWorkspace = { pendingWorkspaceSave = app.workspace }, installUpdate = installUpdate)
         }
     }
 
@@ -259,27 +261,30 @@ internal fun DeckWindow(app: DeckState) {
         )
     }
 
-    if (app.importingConfiguration) {
+    if (app.importingConfiguration || app.quitting) {
+        val title = if (app.quitting) TextId.QUIT_APP else TextId.IMPORTING_CONFIGURATION
         AlertDialog(
             onDismissRequest = {},
-            title = { Text(strings(TextId.IMPORTING_CONFIGURATION)) },
+            title = { Text(strings(title)) },
             text = { LinearProgressIndicator(Modifier.fillMaxWidth()) },
             confirmButton = {},
             properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
         )
-    }
-
-    val error = app.error?.let(strings::invoke)
-    val startup = app.startup
-    if (startup != null) {
-        StartupWorkspaceDialog(startup, app::openStartupWorkspace)
-    } else if (error != null) {
-        AlertDialog(
-            onDismissRequest = { app.error = null },
-            title = { Text("ktDeck") },
-            text = { Text(error) },
-            confirmButton = { DeckTextButton(strings(TextId.CLOSE)) { app.error = null } }
-        )
+    } else if (releaseNotes != null) {
+        ChangelogDialog(releaseNotes.version, releaseNotes.markdown, app::dismissReleaseNotes)
+    } else {
+        val error = app.error?.let(strings::invoke)
+        val startup = app.startup
+        if (startup != null) {
+            StartupWorkspaceDialog(startup, app::openStartupWorkspace)
+        } else if (error != null) {
+            AlertDialog(
+                onDismissRequest = { app.error = null },
+                title = { Text("ktDeck") },
+                text = { Text(error) },
+                confirmButton = { DeckTextButton(strings(TextId.CLOSE)) { app.error = null } }
+            )
+        }
     }
 }
 

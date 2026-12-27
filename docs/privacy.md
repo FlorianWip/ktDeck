@@ -6,7 +6,7 @@ ktDeck runs on your desktop and connects directly to the hosts you select. The a
 
 SSH and SFTP send connection and authentication data to the selected host as required by the protocol. Shell commands and file transfers go to that host. Its operator may log connection activity and store files you upload. The app keeps connection passwords and key passphrases in memory for authentication. Private keys remain in their files.
 
-The Docker pane sends inventory requests, container lifecycle commands and image pull or removal requests over SSH to the selected host. Image pulls contact the configured registry from that host.
+The Docker pane sends inventory requests, container lifecycle commands and image build, pull or removal requests over SSH to the selected host. For builds, ktDeck sends the selected file paths and options. The host pulls images from the configured registry.
 
 ## Updates
 

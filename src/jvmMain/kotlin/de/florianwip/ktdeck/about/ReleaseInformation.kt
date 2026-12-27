@@ -15,6 +15,8 @@ internal object ReleaseInformation {
         }.getProperty("version")
     }
 
+    val changelog: String? by lazy { document("CHANGELOG.md") }
+
     val libraries: List<RuntimeLibrary> by lazy {
         javaClassResource("libraries.tsv")?.bufferedReader()?.useLines { lines ->
             lines.filter(String::isNotBlank).mapNotNull { line ->

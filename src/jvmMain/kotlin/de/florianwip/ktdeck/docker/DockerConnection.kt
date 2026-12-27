@@ -70,6 +70,14 @@ internal class DockerConnection(private val transport: DockerTransport) : AutoCl
         transport.execute(DockerCommands.pullImage(reference), pullTimeout)
     }
 
+    fun buildCompose(request: DockerComposeBuild) {
+        transport.execute(DockerCommands.buildCompose(request), buildTimeout)
+    }
+
+    fun buildDockerfile(request: DockerfileBuild) {
+        transport.execute(DockerCommands.buildDockerfile(request), buildTimeout)
+    }
+
     fun removeImage(image: DockerImage) {
         val images = listImages()
         val selected = images.firstOrNull { it.id == image.id && it.target == image.target }
@@ -136,6 +144,7 @@ internal class DockerConnection(private val transport: DockerTransport) : AutoCl
         val inventoryTimeout: Duration = Duration.ofSeconds(30)
         val containerActionTimeout: Duration = Duration.ofMinutes(3)
         val pullTimeout: Duration = Duration.ofMinutes(15)
+        val buildTimeout: Duration = Duration.ofHours(1)
         val independentRemovalErrors = setOf(
             TextId.DOCKER_COMMAND_FAILED, TextId.DOCKER_STALE_IMAGE, TextId.DOCKER_IMAGE_IN_USE,
             TextId.DOCKER_IMAGE_USAGE_UNKNOWN,
@@ -209,13 +218,23 @@ internal object DockerCommands {
     private val fullImageId = Regex("sha256:[0-9a-f]{64}")
     private val imageIdPrefix = Regex("(?:sha256:)?[0-9a-f]{12,64}")
     private val imageReference = Regex("""[a-zA-Z0-9\[][a-zA-Z0-9.:_/@+\[\]-]{0,1023}""")
+    private val composeProjectName = Regex("[a-z0-9][a-z0-9_-]*")
+    private const val registryLabel = "[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?"
+    private const val repositoryPart = "[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*"
+    private val buildTag = Regex(
+        "(?:(?:$registryLabel(?:\\.$registryLabel)*|\\[[0-9a-fA-F:]+\\])(?::[0-9]+)?/)?" +
+            "$repositoryPart(?:/$repositoryPart)*(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?",
+    )
+    private const val maxBuildPathBytes = 4096
+    private const val maxBuildCommandBytes = 16 * 1024
+    private const val maxComposeFiles = 16
     private val classicDrivers = setOf(
         "aufs", "btrfs", "devicemapper", "fuse-overlayfs", "overlay", "overlay2", "vfs", "windowsfilter", "zfs",
     )
 
     // Docker uses Go templates. Hex fields keep tabs and newlines in labels out of the row delimiters.
     private const val containerFormat =
-        """{{printf "%x\t%x\t%x\t%x\t%x\t%x\t%x" .ID .Names .Image .Status (.Label "com.docker.compose.project") (.Label "com.docker.compose.service") .State}}"""
+        """{{printf "%x\t%x\t%x\t%x\t%x\t%x\t%x\t%x\t%x" .ID .Names .Image .Status (.Label "com.docker.compose.project") (.Label "com.docker.compose.service") .State (.Label "com.docker.compose.project.config_files") (.Label "com.docker.compose.project.working_dir")}}"""
     private const val imageFormat = """{{printf "%x\t%x\t%x\t%x\t%x\t%x" .ID .Repository .Tag .Digest .Size .Containers}}"""
     private const val containerImageFormat = """{{printf "%x" .Config.Image}}"""
     private const val containerImageIdFormat = """{{printf "%x\t%x" .Id .Image}}"""
@@ -247,6 +266,40 @@ internal object DockerCommands {
     fun pullImage(reference: String): String =
         command("docker", "image", "pull", "--quiet", "--", validateReference(reference))
 
+    fun buildCompose(request: DockerComposeBuild): String {
+        if (!areComposeFilesValid(request.files)) invalidBuildPath()
+        val directory = request.projectDirectory ?: parentDirectory(request.files.first())
+        if (!isBuildPath(directory, isDirectory = true)) invalidBuildPath()
+        request.projectName?.let { name ->
+            if (!composeProjectName.matches(name)) {
+                throw LocalizedIOException(message(TextId.DOCKER_BUILD_INVALID_NAME))
+            }
+        }
+        val arguments = buildList {
+            addAll(listOf("docker", "compose", "--project-directory", directory))
+            request.files.forEach { addAll(listOf("-f", it)) }
+            request.projectName?.let { addAll(listOf("-p", it)) }
+            addAll(listOf("build", "--quiet"))
+            if (request.noCache) add("--no-cache")
+            if (request.pull) add("--pull")
+        }
+        return boundedBuildCommand("${command("cd", directory)} && ${command(*arguments.toTypedArray())}")
+    }
+
+    fun buildDockerfile(request: DockerfileBuild): String {
+        if (!isBuildPath(request.file)) invalidBuildPath()
+        val context = request.context ?: parentDirectory(request.file)
+        if (!isBuildPath(context, isDirectory = true)) invalidBuildPath()
+        if (!isBuildTag(request.tag)) throw LocalizedIOException(message(TextId.DOCKER_BUILD_INVALID_TAG))
+        val arguments = buildList {
+            addAll(listOf("docker", "build", "--quiet", "--file", request.file, "--tag", request.tag))
+            if (request.noCache) add("--no-cache")
+            if (request.pull) add("--pull")
+            addAll(listOf("--", context))
+        }
+        return boundedBuildCommand(command(*arguments.toTypedArray()))
+    }
+
     fun inspectImageTarget(image: DockerImage): String =
         command("docker", "image", "inspect", "--format", inspectImageFormat, "--", imageTarget(image))
 
@@ -267,20 +320,22 @@ internal object DockerCommands {
 
     fun parseContainers(output: String): List<DockerContainer> =
         output.lineSequence().filter(String::isNotEmpty).map { line ->
-            val fields = line.split('\t', limit = 8)
-            if (fields.size != 7) invalidOutput()
+            val fields = line.split('\t', limit = 10)
+            if (fields.size != 9) invalidOutput()
             val id = decode(fields[0])
             if (!containerId.matches(id)) invalidOutput()
             val state = decode(fields[6])
+            val project = decode(fields[4]).takeIf(String::isNotBlank)
             DockerContainer(
                 id = id,
                 name = decode(fields[1]),
                 image = decode(fields[2]),
                 status = decode(fields[3]),
-                project = decode(fields[4]).takeIf(String::isNotBlank),
+                project = project,
                 service = decode(fields[5]).takeIf(String::isNotBlank),
                 state = DockerContainerState.entries.firstOrNull { it.name.equals(state, ignoreCase = true) }
                     ?: DockerContainerState.UNKNOWN,
+                composeSource = project?.let { parseComposeSource(decode(fields[7]), decode(fields[8])) },
             )
         }.distinctBy { it.id }.sortedBy { it.name }.toList()
 
@@ -354,6 +409,46 @@ internal object DockerCommands {
     }
 
     private fun imageField(hex: String): String? = decode(hex).takeUnless { it.isBlank() || it == "<none>" }
+
+    private fun parseComposeSource(filesLabel: String, directoryLabel: String): DockerComposeSource? {
+        val files = filesLabel.split(',', limit = maxComposeFiles + 1)
+        val directory = directoryLabel.takeIf(String::isNotEmpty)
+        if (!areComposeFilesValid(files) || directory != null && !isBuildPath(directory, isDirectory = true)) return null
+        return DockerComposeSource(files, directory)
+    }
+
+    private fun areComposeFilesValid(files: List<String>): Boolean =
+        files.size in 1..maxComposeFiles && files.all { isBuildPath(it) }
+
+    private fun isBuildPath(path: String, isDirectory: Boolean = false): Boolean {
+        if (!path.startsWith('/') || path.length > maxBuildPathBytes || path.any(Char::isISOControl)) return false
+        if (!isDirectory) {
+            val filename = path.substringAfterLast('/')
+            if (filename.isEmpty() || filename == "." || filename == "..") return false
+        }
+        return try {
+            path.encodeToByteArray(throwOnInvalidSequence = true).size <= maxBuildPathBytes
+        } catch (_: CharacterCodingException) {
+            false
+        }
+    }
+
+    private fun isBuildTag(tag: String): Boolean {
+        if (tag.length > 384 || !buildTag.matches(tag)) return false
+        if (fullImageId.matches(tag) || containerId.matches(tag)) return false
+        val lastColon = tag.lastIndexOf(':')
+        val repositoryLength = if (lastColon > tag.lastIndexOf('/')) lastColon else tag.length
+        return repositoryLength <= 255
+    }
+
+    private fun parentDirectory(path: String): String = path.substringBeforeLast('/').ifEmpty { "/" }
+
+    private fun boundedBuildCommand(command: String): String {
+        if (command.encodeToByteArray().size > maxBuildCommandBytes) invalidBuildPath()
+        return command
+    }
+
+    private fun invalidBuildPath(): Nothing = throw LocalizedIOException(message(TextId.DOCKER_BUILD_INVALID_PATH))
 
     private fun command(vararg arguments: String): String =
         arguments.joinToString(" ") { argument -> "'${argument.replace("'", "'\\''")}'" }

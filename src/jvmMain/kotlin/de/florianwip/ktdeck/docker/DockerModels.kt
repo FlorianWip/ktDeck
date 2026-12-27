@@ -8,6 +8,7 @@ internal data class DockerContainer(
     val project: String?,
     val service: String?,
     val state: DockerContainerState,
+    val composeSource: DockerComposeSource? = null,
 )
 
 internal enum class DockerContainerState(val canStart: Boolean = false, val canStop: Boolean = false) {
@@ -26,6 +27,28 @@ internal enum class DockerContainerState(val canStart: Boolean = false, val canS
 internal data class DockerComposeProject(
     val name: String,
     val containers: List<DockerContainer>,
+) {
+    val buildSource: DockerComposeSource? = containers.firstOrNull()?.composeSource?.takeIf { source ->
+        containers.all { it.composeSource == source }
+    }
+}
+
+internal data class DockerComposeSource(val files: List<String>, val projectDirectory: String?)
+
+internal data class DockerComposeBuild(
+    val files: List<String>,
+    val projectDirectory: String? = null,
+    val projectName: String? = null,
+    val noCache: Boolean = false,
+    val pull: Boolean = false,
+)
+
+internal data class DockerfileBuild(
+    val file: String,
+    val tag: String,
+    val context: String? = null,
+    val noCache: Boolean = false,
+    val pull: Boolean = false,
 )
 
 internal data class DockerImage(

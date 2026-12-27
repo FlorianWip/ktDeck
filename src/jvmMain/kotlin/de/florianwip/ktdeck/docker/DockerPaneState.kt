@@ -123,6 +123,14 @@ internal class DockerPaneState(
 
     fun refresh() = runOperation(TextId.DOCKER_LOADING)
 
+    fun buildCompose(request: DockerComposeBuild) {
+        runOperation(TextId.DOCKER_BUILDING, TextId.DOCKER_BUILT) { buildCompose(request) }
+    }
+
+    fun buildDockerfile(request: DockerfileBuild) {
+        runOperation(TextId.DOCKER_BUILDING, TextId.DOCKER_BUILT) { buildDockerfile(request) }
+    }
+
     fun start(containers: List<DockerContainer>) {
         val selected = currentSelection(containers) { it.state.canStart } ?: return
         runOperation(TextId.DOCKER_STARTING, TextId.DOCKER_STARTED) { start(selected) }

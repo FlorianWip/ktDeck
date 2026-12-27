@@ -6,7 +6,7 @@ ktDeck läuft auf deinem Desktop und verbindet sich direkt mit den von dir ausge
 
 SSH und SFTP senden die für das Protokoll erforderlichen Verbindungs- und Anmeldedaten an den ausgewählten Host. Shell-Befehle und Dateiübertragungen gehen an diesen Host. Dessen Betreiber kann Verbindungen protokollieren und hochgeladene Dateien speichern. Die App hält Passwörter und Schlüssel-Passphrasen zur Anmeldung im Arbeitsspeicher. Private Schlüssel bleiben in ihren Dateien.
 
-Die Docker-Ansicht liest den Bestand an Containern und Images per SSH vom ausgewählten Host. Befehle zum Starten, Stoppen und Neustarten sowie zum Abrufen und Entfernen von Images gehen an diesen Host. Der Host ruft die Images von der konfigurierten Registry ab.
+Die Docker-Ansicht liest den Bestand an Containern und Images per SSH vom ausgewählten Host. Befehle zum Starten, Stoppen und Neustarten sowie zum Bauen, Abrufen und Entfernen von Images gehen an diesen Host. Für Builds sendet ktDeck die ausgewählten Dateipfade und Optionen. Der Host ruft Images von der konfigurierten Registry ab.
 
 ## Updates
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 26.1.1
+
+### Added
+
+- Rebuild images from Compose files and Dockerfiles on the connected Docker host. Use known Compose project paths, build without cache, or refresh base images.
+- Show release notes on the first launch after an update. Open the full changelog from **Settings → Updates**.
+
+### Fixed
+
+- Send Tab to local and SSH terminals so shell completion works.
+- Close ktDeck after the update installer opens successfully so the installed app can be replaced.
+
 ## 26.1.0
 
 ### Added

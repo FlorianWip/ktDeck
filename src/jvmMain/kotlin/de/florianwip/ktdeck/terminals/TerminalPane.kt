@@ -362,6 +362,12 @@ private class TerminalKeyboard(private val terminal: TerminalSession) {
         if (event.isShiftDown) modifiers = modifiers or InputEvent.SHIFT_MASK
         if (event.isControlDown) modifiers = modifiers or InputEvent.CTRL_MASK
         if (event.isAltDown) modifiers = modifiers or InputEvent.ALT_MASK
+        // The terminal encoder leaves plain Tab to the host UI.
+        if (event.keyCode == KeyEvent.VK_TAB && modifiers == 0 && !event.isAltGraphDown && terminal.isOpen()) {
+            terminal.send("\t")
+            onInput()
+            return true
+        }
         return terminal.sendKey(event.keyCode, modifiers).also { handled -> if (handled) onInput() }
     }
 }

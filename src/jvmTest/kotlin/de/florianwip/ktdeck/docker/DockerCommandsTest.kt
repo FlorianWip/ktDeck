@@ -31,10 +31,13 @@ class DockerCommandsTest {
     @Test
     fun inventoryGroupsComposeMembersAndPreservesEscapedLabels() {
         val projectName = "projekt \t ä\nzweite Zeile"
+        val directory = "/srv/Compose project"
+        val files = listOf("$directory/compose.yaml", "$directory/compose.override.yaml")
+        val filesLabel = files.joinToString(",")
         val output = listOf(
-            row(firstId, "worker", "worker:latest", "Exited (0) 3 days ago", projectName, "worker", "exited"),
-            row(secondId, "web", "nginx:stable", "Up 7 hours (healthy)", projectName, "web", "running"),
-            row(thirdId, "standalone", "alpine:3", "Created", "", "", "created"),
+            row(firstId, "worker", "worker:latest", "Exited (0) 3 days ago", projectName, "worker", "exited", filesLabel, directory),
+            row(secondId, "web", "nginx:stable", "Up 7 hours (healthy)", projectName, "web", "running", filesLabel, directory),
+            row(thirdId, "standalone", "alpine:3", "Created", "", "", "created", "", ""),
         ).joinToString("\n", postfix = "\n")
 
         val inventory = DockerSnapshot(DockerCommands.parseContainers(output))
@@ -47,19 +50,20 @@ class DockerCommandsTest {
         assertEquals(null, inventory.containers.first().service)
         assertEquals("Up 7 hours (healthy)", inventory.containers[1].status)
         assertEquals(listOf(DockerComposeProject(projectName, inventory.containers.drop(1))), inventory.projects)
+        assertEquals(DockerComposeSource(files, directory), inventory.projects.single().buildSource)
     }
 
     @Test
     fun incompleteInventoryOrInvalidEncodingIsRejected() {
         assertInvalidOutput { DockerCommands.parseContainers(row(firstId, "web", "nginx:stable")) }
-        assertInvalidOutput { DockerCommands.parseContainers(row("123", "web", "nginx:stable", "Up", "", "", "running")) }
-        assertInvalidOutput { DockerCommands.parseContainers("${hex(firstId)}\tgg\t61\t61\t\t\t61") }
-        assertInvalidOutput { DockerCommands.parseContainers("${hex(firstId)}\tff\t61\t61\t\t\t61") }
+        assertInvalidOutput { DockerCommands.parseContainers(row("123", "web", "nginx:stable", "Up", "", "", "running", "", "")) }
+        assertInvalidOutput { DockerCommands.parseContainers("${hex(firstId)}\tgg\t61\t61\t\t\t61\t\t") }
+        assertInvalidOutput { DockerCommands.parseContainers("${hex(firstId)}\tff\t61\t61\t\t\t61\t\t") }
     }
 
     @Test
     fun containerActionsAreAvailableForTheMatchingDockerStates() {
-        val unknown = DockerCommands.parseContainers(row(firstId, "web", "nginx", "Deferred", "", "", "future"))
+        val unknown = DockerCommands.parseContainers(row(firstId, "web", "nginx", "Deferred", "", "", "future", "", ""))
         val states = DockerContainerState.entries
 
         assertEquals(DockerContainerState.UNKNOWN, unknown.single().state)
@@ -82,6 +86,103 @@ class DockerCommandsTest {
         )
         assertInvalidOutput { DockerCommands.restart(listOf(container(firstId), container("-q"))) }
         assertInvalidOutput { DockerCommands.inspectImages(listOf(container("'$firstId"))) }
+    }
+
+    @Test
+    fun ambiguousAndInvalidComposeSourcesAreNotPrefilled() {
+        val containers = listOf(
+            row(firstId, "web", "nginx", "Up", "project", "web", "running", "/srv/compose.yaml", ""),
+            row(secondId, "worker", "worker", "Up", "project", "worker", "running", "compose.yaml", "/srv"),
+            row(thirdId, "api", "api", "Up", "project", "api", "running", "/else/compose.yaml", "/else"),
+        ).joinToString("\n")
+        val inventory = DockerSnapshot(DockerCommands.parseContainers(containers))
+
+        assertEquals(DockerComposeSource(listOf("/srv/compose.yaml"), null), inventory.containers[1].composeSource)
+        assertEquals(null, inventory.containers[2].composeSource)
+        assertEquals(null, inventory.projects.single().buildSource)
+    }
+
+    @Test
+    fun composeBuildPreservesFileOrderAndQuotesTheWorkingDirectory() {
+        val request = DockerComposeBuild(
+            files = listOf("/srv/Main project/compose.yaml", "/srv/Main project/overrides.yml"),
+            projectDirectory = "/srv/team's project",
+            projectName = "app_2-preview",
+            noCache = true,
+            pull = true,
+        )
+
+        assertEquals(
+            """'cd' '/srv/team'\''s project' && 'docker' 'compose' '--project-directory' '/srv/team'\''s project' """ +
+                """'-f' '/srv/Main project/compose.yaml' '-f' '/srv/Main project/overrides.yml' """ +
+                """'-p' 'app_2-preview' 'build' '--quiet' '--no-cache' '--pull'""",
+            DockerCommands.buildCompose(request),
+        )
+        assertEquals(
+            "'cd' '/srv/project' && 'docker' 'compose' '--project-directory' '/srv/project' '-f' '/srv/project/compose.yml' 'build' '--quiet'",
+            DockerCommands.buildCompose(DockerComposeBuild(files = listOf("/srv/project/compose.yml"))),
+        )
+    }
+
+    @Test
+    fun dockerfileBuildUsesAQuotedAbsoluteFileAndIndependentContext() {
+        val build = DockerfileBuild(
+            file = "/srv/with space/owner's Dockerfile",
+            tag = "registry.example:5000/org/web:RC_1",
+            context = "/srv/build context",
+            noCache = true,
+            pull = true,
+        )
+
+        assertEquals(
+            """'docker' 'build' '--quiet' '--file' '/srv/with space/owner'\''s Dockerfile' '--tag' """ +
+                """'registry.example:5000/org/web:RC_1' '--no-cache' '--pull' '--' '/srv/build context'""",
+            DockerCommands.buildDockerfile(build),
+        )
+        assertEquals(
+            "'docker' 'build' '--quiet' '--file' '/Dockerfile' '--tag' 'app' '--' '/'",
+            DockerCommands.buildDockerfile(DockerfileBuild("/Dockerfile", "app")),
+        )
+        val ipv6 = DockerCommands.buildDockerfile(DockerfileBuild("/Dockerfile", "[2001:db8::1]:5000/app:latest"))
+        assertTrue("'[2001:db8::1]:5000/app:latest'" in ipv6)
+    }
+
+    @Test
+    fun buildsRejectInvalidInputsBeforeSendingAnSshCommand() {
+        val transport = ScriptedTransport()
+        val connection = DockerConnection(transport)
+        for (path in listOf("./Dockerfile", "https://example.invalid/Dockerfile", "/bad\nDockerfile", "/", "/x/..")) {
+            assertBuildError(TextId.DOCKER_BUILD_INVALID_PATH) { connection.buildDockerfile(DockerfileBuild(path, "app:latest")) }
+        }
+        for (tag in listOf("app@sha256:$firstId", "sha256:$firstId", "app:--bad", "app:bad tag", "team/UPPER:latest", "--push")) {
+            assertBuildError(TextId.DOCKER_BUILD_INVALID_TAG) { connection.buildDockerfile(DockerfileBuild("/Dockerfile", tag)) }
+        }
+        assertBuildError(TextId.DOCKER_BUILD_INVALID_PATH) {
+            connection.buildDockerfile(DockerfileBuild("/Dockerfile", "app", context = "./context"))
+        }
+        assertBuildError(TextId.DOCKER_BUILD_INVALID_PATH) {
+            connection.buildCompose(DockerComposeBuild(List(17) { "/srv/$it.yml" }))
+        }
+        assertBuildError(TextId.DOCKER_BUILD_INVALID_NAME) {
+            connection.buildCompose(DockerComposeBuild(listOf("/compose.yml"), projectName = "Invalid Project"))
+        }
+        transport.assertComplete()
+    }
+
+    @Test
+    fun buildsSendOnlyTheValidatedCommands() {
+        val compose = DockerComposeBuild(listOf("/srv/compose.yml"), projectName = "preview")
+        val dockerfile = DockerfileBuild("/srv/Dockerfile", "preview:latest")
+        val transport = ScriptedTransport(
+            DockerCommands.buildCompose(compose) to "",
+            DockerCommands.buildDockerfile(dockerfile) to "sha256:$firstId",
+        )
+        val connection = DockerConnection(transport)
+
+        connection.buildCompose(compose)
+        connection.buildDockerfile(dockerfile)
+
+        transport.assertComplete()
     }
 
     @Test
@@ -339,11 +440,16 @@ class DockerCommandsTest {
         assertEquals(TextId.DOCKER_INVALID_OUTPUT, failure.text.id)
     }
 
+    private fun assertBuildError(id: TextId, block: () -> Unit) {
+        val failure = assertFailsWith<LocalizedIOException>(block = block)
+        assertEquals(id, failure.text.id)
+    }
+
     private fun container(id: String): DockerContainer =
         DockerContainer(id, "web", "nginx", "Up", null, null, DockerContainerState.RUNNING)
 
     private fun containerRow(container: DockerContainer): String = row(
-        container.id, container.name, container.image, container.status, "", "", container.state.name.lowercase(),
+        container.id, container.name, container.image, container.status, "", "", container.state.name.lowercase(), "", "",
     )
 
     private fun imageRows(vararg images: DockerImage): String = images.joinToString("\n") { image ->

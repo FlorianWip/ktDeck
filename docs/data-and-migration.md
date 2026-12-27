@@ -18,6 +18,7 @@ Set the Java system property `ktdeck.dataDir` to use an explicit directory.
 | `workspace.properties` | Last session with tab IDs and names, selected tab, pane layout and modes, profile references, directory paths and local editor tabs |
 | `workspaces.properties` | Saved copies of individual workspaces, updated by tab ID |
 | `window.properties` | Local window position, normal window size and last placement, including fullscreen or maximized |
+| `release.properties` | Latest version recorded for startup changelog notifications |
 
 Passwords and passphrases are entered at sign-in. Private key files stay at their configured paths. Shell processes, active connections, transfer history and unsaved editor buffers are held in memory.
 

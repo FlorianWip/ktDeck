@@ -17,13 +17,19 @@ import java.util.Locale
 
 internal data class AvailableUpdate(val version: String, val installerName: String?, val releaseUrl: String)
 
+private val versionPattern = Regex("""(0[1-9]|[1-9][0-9])\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)""")
+
+internal fun releaseVersionNumber(version: String): Int? {
+    val (_, year, major, small) = versionPattern.matchEntire(version)?.groupValues ?: return null
+    return year.toInt() * 10_000 + major.toInt() * 100 + small.toInt()
+}
+
 /** Downloads installers from this project's published GitHub releases. */
 internal object ReleaseUpdates {
     private const val repository = "https://github.com/FlorianWip/ktDeck"
     private const val releasesPath = "/FlorianWip/ktDeck/releases"
     private const val checksumLimit = 64 * 1024
     private const val installerLimit = 512L * 1024 * 1024
-    private val versionPattern = Regex("""(0[1-9]|[1-9][0-9])\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)""")
     private val checksumPattern = Regex("""([0-9a-fA-F]{64}) [ *](\S+)""")
     private val redirects = setOf(301, 302, 303, 307, 308)
     private val assetHosts = setOf(
@@ -32,7 +38,7 @@ internal object ReleaseUpdates {
     )
 
     fun find(currentVersion: String): AvailableUpdate? {
-        require(versionNumber(currentVersion) != null) { "Invalid installed version" }
+        require(releaseVersionNumber(currentVersion) != null) { "Invalid installed version" }
         val latest = URI.create("$repository/releases/latest")
         val connection = connect(latest)
         try {
@@ -62,14 +68,14 @@ internal object ReleaseUpdates {
         val tagPath = "$releasesPath/tag/v"
         if (!path.startsWith(tagPath, ignoreCase = true)) throw IOException("Unexpected GitHub release URL")
         val version = path.substring(tagPath.length)
-        val latest = versionNumber(version) ?: throw IOException("Invalid GitHub release version")
-        val installed = requireNotNull(versionNumber(currentVersion)) { "Invalid installed version" }
+        val latest = releaseVersionNumber(version) ?: throw IOException("Invalid GitHub release version")
+        val installed = requireNotNull(releaseVersionNumber(currentVersion)) { "Invalid installed version" }
         if (latest <= installed) return null
         return AvailableUpdate(version, installerName(version, os, arch), "$repository/releases/tag/v$version")
     }
 
     fun download(update: AvailableUpdate): Path {
-        require(versionNumber(update.version) != null) { "Invalid update version" }
+        require(releaseVersionNumber(update.version) != null) { "Invalid update version" }
         val installer = requireNotNull(installerName(update.version, System.getProperty("os.name"), System.getProperty("os.arch"))) {
             "No installer for this platform"
         }
@@ -115,11 +121,6 @@ internal object ReleaseUpdates {
             throw IOException("Opening installers is unavailable on this desktop")
         }
         Desktop.getDesktop().open(installer.toFile())
-    }
-
-    private fun versionNumber(version: String): Int? {
-        val (_, year, major, small) = versionPattern.matchEntire(version)?.groupValues ?: return null
-        return year.toInt() * 10_000 + major.toInt() * 100 + small.toInt()
     }
 
     private fun installerName(version: String, osName: String, archName: String): String? {

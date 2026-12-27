@@ -112,6 +112,7 @@ private fun DockerInventory(state: DockerPaneState) {
     var selectedContainerIds by remember { mutableStateOf(emptySet<String>()) }
     var selectedImageKeys by remember { mutableStateOf(emptySet<Pair<String, String>>()) }
     var removal by remember { mutableStateOf<DockerImageRemoval?>(null) }
+    var buildForm by remember { mutableStateOf<DockerBuildForm?>(null) }
     val snapshot = state.snapshot
     val images = snapshot?.images.orEmpty()
     val visibleImages = remember(images, onlyUnused) {
@@ -156,6 +157,7 @@ private fun DockerInventory(state: DockerPaneState) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val compact = maxWidth < 420.dp
         val paneWidth = maxWidth
+        val inlineBuild = paneWidth >= 570.dp
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
@@ -174,7 +176,16 @@ private fun DockerInventory(state: DockerPaneState) {
                         }
                     }
                 }
+                if (inlineBuild) {
+                    DockerBuildMenu(enabled = !state.busy) { kind -> buildForm = DockerBuildForm(kind) }
+                }
                 DeckAction(Glyph.REFRESH, strings(TextId.REFRESH), enabled = !state.busy, onClick = state::refresh)
+            }
+            if (!inlineBuild) {
+                Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 4.dp),
+                    horizontalArrangement = Arrangement.End) {
+                    DockerBuildMenu(enabled = !state.busy) { kind -> buildForm = DockerBuildForm(kind) }
+                }
             }
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.blue)
             else HorizontalDivider(color = colors.line)
@@ -236,11 +247,14 @@ private fun DockerInventory(state: DockerPaneState) {
                                         memberIds.size -> ToggleableState.On
                                         else -> ToggleableState.Indeterminate
                                     }
-                                    DockerProjectRow(project, state, paneWidth, selection) {
-                                        selectedContainerIds = if (selection == ToggleableState.On) {
-                                            selectedContainerIds - memberIds.toSet()
-                                        } else selectedContainerIds + memberIds
-                                    }
+                                    DockerProjectRow(project, state, paneWidth, selection,
+                                        toggleSelection = {
+                                            selectedContainerIds = if (selection == ToggleableState.On) {
+                                                selectedContainerIds - memberIds.toSet()
+                                            } else selectedContainerIds + memberIds
+                                        },
+                                        openBuild = { buildForm = DockerBuildForm(DockerBuildKind.COMPOSE, project) },
+                                    )
                                 }
                                 items(project.containers, key = { "member:${it.id}" }) { container ->
                                     DockerContainerRow(container, state, paneWidth, member = true,
@@ -276,6 +290,7 @@ private fun DockerInventory(state: DockerPaneState) {
             if (request.batch) state.removeImages(request.images) else state.removeImage(request.images.single())
         }
     }
+    buildForm?.let { DockerBuildDialog(it, state, dismiss = { buildForm = null }) }
 }
 
 private data class DockerImageRemoval(val images: List<DockerImage>, val batch: Boolean)
@@ -453,6 +468,7 @@ private fun DockerProjectRow(
     paneWidth: Dp,
     selection: ToggleableState,
     toggleSelection: () -> Unit,
+    openBuild: () -> Unit,
 ) {
     val strings = LocalStrings.current
     val colors = DeckTheme.colors
@@ -460,13 +476,15 @@ private fun DockerProjectRow(
     DockerEntry(
         modifier = Modifier.background(colors.field),
         glyph = Glyph.GRID.takeIf { paneWidth >= 260.dp },
-        inlineActions = paneWidth >= 720.dp,
+        inlineActions = paneWidth >= 825.dp,
         selection = { DockerSelectionCheckbox(project.name, selection, !state.busy, toggleSelection) },
         details = {
             DockerEntryTitle(project.name)
             DockerEntryDetail(strings(TextId.DOCKER_PROJECT_RUNNING_COUNT, running, project.containers.size))
         },
     ) {
+        DockerOperation(Glyph.BUILD, strings(TextId.DOCKER_BUILD), strings(TextId.DOCKER_BUILD_PROJECT_NAMED, project.name),
+            !state.busy, iconOnly = paneWidth < 525.dp, run = openBuild)
         DockerLifecycleActions(project.name, project.containers, state, paneWidth)
     }
 }

@@ -179,6 +179,7 @@ internal enum class Glyph(val character: Char) {
     UP('\ue5d8'),
     REFRESH('\ue5d5'),
     RESTART('\uf053'),
+    BUILD('\ue869'),
     PLAY('\ue037'),
     STOP('\ue047'),
     DELETE('\ue872'),

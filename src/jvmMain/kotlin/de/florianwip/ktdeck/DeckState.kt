@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import de.florianwip.ktdeck.about.StartupChangelog
 import de.florianwip.ktdeck.connections.Profile
 import de.florianwip.ktdeck.connections.ProfileStore
 import de.florianwip.ktdeck.connections.ConfigurationImport
@@ -52,7 +53,8 @@ internal class DeckState(
     val scope: CoroutineScope,
     initial: WorkspaceState,
     initialPreferences: DeckPreferences,
-    startup: StartupWorkspaces? = null
+    startup: StartupWorkspaces? = null,
+    releaseNotes: StartupChangelog? = null,
 ) {
     val workspaces = mutableStateListOf<DeckWorkspace>()
     val sftpTransferLimits = SftpTransferLimits(initialPreferences.sftpTransfers)
@@ -79,6 +81,8 @@ internal class DeckState(
         private set
     var startup by mutableStateOf(startup)
         private set
+    var releaseNotes by mutableStateOf(releaseNotes)
+        private set
     var savedWorkspacePicker by mutableStateOf<List<WorkspaceState.Tab>?>(null)
     var form by mutableStateOf<ConnectionFormState?>(null)
     var confirm by mutableStateOf<DeckConfirmation?>(null)
@@ -91,6 +95,7 @@ internal class DeckState(
     private val saveLock = Mutex()
     private val preferencesLock = Mutex()
     private var profileRefresh = 0
+    private var acknowledgingRelease = false
 
     init {
         workspaces.addAll(initial.tabs.map { DeckWorkspace(it, this) })
@@ -99,6 +104,27 @@ internal class DeckState(
 
     val workspace: DeckWorkspace get() = workspaces[selected]
     val strings: DeckStrings get() = DeckStrings.forLanguage(preferences.language)
+
+    fun dismissReleaseNotes() {
+        val notes = releaseNotes ?: return
+        if (notes.preview) {
+            releaseNotes = null
+            return
+        }
+        if (acknowledgingRelease) return
+        acknowledgingRelease = true
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { store.markReleaseSeen(notes.version) }
+            } catch (failure: Exception) {
+                if (failure is CancellationException) throw failure
+                System.getLogger("ktDeck").log(System.Logger.Level.WARNING, "Could not save the viewed release", failure)
+            } finally {
+                releaseNotes = null
+                acknowledgingRelease = false
+            }
+        }
+    }
 
     fun openStartupWorkspace(session: WorkspaceState) {
         if (startup == null) return
@@ -162,7 +188,20 @@ internal class DeckState(
         }
     }
 
-    fun quit(exit: () -> Unit) {
+    fun quit(exit: () -> Unit) = quitAfter(exit) { true }
+
+    fun installUpdate(beforeOpen: suspend () -> Unit, exit: () -> Unit) {
+        if (startup != null || quitting || configurationBusy) return
+        updates.prepareInstaller { installer ->
+            if (form != null || confirm != null || hostConfirmation != null || savedWorkspacePicker != null) return@prepareInstaller
+            quitAfter(exit) {
+                beforeOpen()
+                updates.openInstaller(installer)
+            }
+        }
+    }
+
+    private fun quitAfter(exit: () -> Unit, prepare: suspend () -> Boolean) {
         if (quitting || configurationBusy) return
         if (startup != null) {
             exit()
@@ -173,7 +212,7 @@ internal class DeckState(
             scope.launch {
                 preferencesLock.withLock { }
                 val saved = if (preferences.autosave) saveWorkspace(report = true) else saveLock.withLock { true }
-                if (saved) {
+                if (saved && prepare()) {
                     workspaces.forEach(DeckWorkspace::close)
                     exit()
                 } else {
